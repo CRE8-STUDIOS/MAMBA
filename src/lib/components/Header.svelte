@@ -65,7 +65,9 @@
 <svelte:window onkeydown={onKeydown} onclick={onWindowClick} />
 
 <header class:home={isHome}>
-	<a class="logo font-display" href="/">MAMBA</a>
+	<a class="logo font-display" href="/">
+		<span class="logo-word">MAMBA</span>
+	</a>
 
 	<button
 		bind:this={button}
@@ -108,10 +110,17 @@
 <style>
 	/* Pixel offsets below are taken from the Figma frame (1440px); there are no
 	   tokens for them. */
+	/* The row is centred on the menu lines: 85px tall, so its middle is at
+	   42.5px, the same as the middle of the menu button (top 21px + 43px / 2).
+	   No top/bottom padding, so only the row height decides where the middle is.
+	   This keeps the logo level with the menu on every page. */
 	header {
 		position: relative;
 		z-index: 10;
-		padding: 22px 29px;
+		display: flex;
+		align-items: center;
+		min-height: 85px;
+		padding: 0 29px;
 		color: var(--color-text);
 	}
 
@@ -123,8 +132,16 @@
 	}
 
 	.logo {
+		position: relative;
 		font-size: var(--text-logo);
 		line-height: var(--leading-tight);
+	}
+
+	/* Trims the font's empty space above the capitals and below the baseline,
+	   so the box is just the letters and centring it centres what you see */
+	.logo-word {
+		display: block;
+		text-box: trim-both cap alphabetic;
 	}
 
 	/* ---- Spray paint mask, shared by the menu words and the menu icon ----
