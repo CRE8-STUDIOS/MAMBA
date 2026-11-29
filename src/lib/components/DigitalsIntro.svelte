@@ -141,15 +141,21 @@
 		max-width: 60ch;
 	}
 
+	/* Graffiti words in red, like the menu links in their hover colour.
+	   --text-md is the "link row" size from the Figma tokens. */
 	.links a {
-		text-decoration: underline;
-		text-underline-offset: 0.3em;
-		transition: color var(--duration) var(--ease-out);
+		font-family: var(--font-graffiti);
+		font-size: var(--text-md);
+		line-height: 1.2;
+		letter-spacing: 0;
+		color: var(--color-accent);
+		transition: opacity var(--duration) var(--ease-out);
 	}
 
+	/* Already red, so hover fades them a little instead */
 	.links a:hover,
 	.links a:focus-visible {
-		color: var(--color-accent);
+		opacity: 0.7;
 	}
 
 	/* Desktop: portrait capped, measurements spread over three columns */
