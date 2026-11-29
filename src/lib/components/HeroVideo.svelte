@@ -1,7 +1,7 @@
 <!--
   Full-screen hero for the home page: video (or poster) filling the whole
-  screen edge to edge, a dark overlay with an inner shadow, the glass MAMBA title and a
-  sound toggle. With no video or poster it still renders as a grey frame with the title.
+  screen edge to edge, a dark overlay with an inner shadow and a sound toggle.
+  With no video or poster it still renders as an empty frame.
 -->
 
 <script>
@@ -74,8 +74,6 @@
 		{/if}
 
 		<div class="overlay"></div>
-
-		<h1 class="title">mamba</h1>
 	</div>
 
 	{#if src}
@@ -130,25 +128,6 @@
 		inset: 0;
 		background-color: rgb(0 0 0 / 0.3);
 		box-shadow: inset 0 4px 4px rgb(0 0 0 / 0.25);
-	}
-
-	/* Glass title: the white fill is a background clipped to the letters, and the
-	   text-shadow drawn over that fill reads as an inner shadow at the top of each letter. */
-	.title {
-		position: absolute;
-		inset: 0;
-		display: grid;
-		place-items: center;
-		font-family: var(--font-display);
-		/* The token's 64px minimum is still too wide for a 375px phone ("MAMBA" is
-		   ~5.7em wide), so cap it at 15vw to keep the word inside the frame */
-		font-size: min(var(--text-3xl), 15vw);
-		color: transparent;
-		background-color: rgb(255 255 255 / 0.2);
-		background-clip: text;
-		-webkit-background-clip: text;
-		text-shadow: 0 4px 4px rgb(0 0 0 / 0.25);
-		pointer-events: none;
 	}
 
 	/* 44px keeps it an easy tap target; it sits 24px from the screen edges */
