@@ -1,7 +1,7 @@
 <!--
   Site header on every page: MAMBA logo, the scribble menu button and the menu
   card (Digitals, Portfolio, Work). On the home page it floats over the
-  hero in white without the logo; everywhere else it's black in the normal page flow.
+  hero in white with the logo in the top-left corner; everywhere else it's black in the normal page flow.
 -->
 
 <script>
@@ -65,10 +65,7 @@
 <svelte:window onkeydown={onKeydown} onclick={onWindowClick} />
 
 <header class:home={isHome}>
-	<!-- No logo on the home page: the big hero title already says MAMBA -->
-	{#if !isHome}
-		<a class="logo font-display" href="/">MAMBA</a>
-	{/if}
+	<a class="logo font-display" href="/">MAMBA</a>
 
 	<button
 		bind:this={button}
