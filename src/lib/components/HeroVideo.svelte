@@ -1,6 +1,6 @@
 <!--
-  Full-screen hero for the home page: video (or poster) inside a frame with a
-  10px border, a dark overlay with an inner shadow, the glass MAMBA title and a
+  Full-screen hero for the home page: video (or poster) filling the whole
+  screen edge to edge, a dark overlay with an inner shadow, the glass MAMBA title and a
   sound toggle. With no video or poster it still renders as a grey frame with the title.
 -->
 
@@ -102,18 +102,16 @@
 </section>
 
 <style>
-	/* 10px gap around the frame — no spacing token is this small */
+	/* Edge to edge: no padding or rounded corners, so no white shows around it */
 	.hero {
 		position: relative;
 		height: 100svh;
-		padding: 10px;
 	}
 
 	.frame {
 		position: relative;
 		height: 100%;
 		overflow: hidden;
-		border-radius: 2px;
 	}
 
 	video,
