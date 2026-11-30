@@ -1,11 +1,13 @@
 <!--
-  Root layout: wraps every page with the site header. The header gets the
-  menu character from the profile loaded in +layout.server.js.
+  Root layout: wraps every page with the site header and the graffiti spray
+  page transition. The header gets the menu character from the profile
+  loaded in +layout.server.js.
 -->
 
 <script>
 	import favicon from '#lib/assets/favicon.svg';
 	import Header from '#lib/components/Header.svelte';
+	import SprayTransition from '#lib/components/SprayTransition.svelte';
 
 	let { data, children } = $props();
 </script>
@@ -19,3 +21,5 @@
 <main>
 	{@render children()}
 </main>
+
+<SprayTransition />
