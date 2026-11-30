@@ -5,42 +5,43 @@
   leaf has a front and a back page and turns around the spine;
   single (phones, iPad upright): one page at a time, as tall as the screen
   ratio so an open page fills the whole screen.
-  A turning page bends like paper: each page is cut into vertical strips that
-  hinge on each other, so the outer edge curls ahead of the spine.
-  Pages turn by clicking a page, dragging a folded corner, swiping, or the
-  arrow keys. Closed it shows only the cover (or the back cover at the end).
-  It slides in when the intro reaches phase 5 and can be used from phase 6.
+  Pages turn with a real page curl: the page folds along a line that follows
+  its corner, showing the back of the paper on the fold (see #lib/pageCurl.js).
+  At rest the corner is folded up a little; pull it to peel the page over,
+  or click a page, swipe, or use the arrow keys.
+  Closed it shows only the cover (or the back cover at the end). It slides in
+  when the intro reaches phase 5 and can be used from phase 6.
   `open` is bound by the page so the wall can dim behind it.
 -->
 
 <script>
 	import { onMount } from 'svelte';
+	import { Spring } from 'svelte/motion';
+	import { curl, clampCorner } from '#lib/pageCurl.js';
 	import MagazinePage from './MagazinePage.svelte';
 
 	let { issue, pages = [], phase = 0, open = $bindable(false) } = $props();
 
 	// A full page turn in ms, and the easing of the book zooming in and out
-	const TURN_MS = 1000;
+	const TURN_MS = 900;
 	const EASE = 'cubic-bezier(.65,.05,.25,1)';
 
-	// Strips per page for the bend, and how far the page bends at most (degrees
-	// over the whole page). More strips is smoother but heavier.
-	const STRIPS = 6;
-	const BEND = 80;
+	// Page width in page pixels
+	const W = 520;
 
 	let root = $state();
 	let book = $state();
 	let w = $state(1440);
 	let h = $state(900);
 
-	// page: how many leaves are turned. Leaves that are moving right now are in
-	// `moving` (leaf index to { p, dir }): p is how far it is turned, 0 flat on
-	// the right to 1 flat on the left; dir is 1 turning forward, -1 back.
+	// page: how many leaves are turned. Leaves whose corner is being moved are
+	// in `moving`: leaf index to { x, y, side }, the corner position and the
+	// side the page lies on while it folds ('right' going forward, 'left' back).
 	let page = $state(0);
 	let moving = $state({});
 
-	// Desktop mouse or a touch screen: decides where the button goes and how
-	// the cover tilts (mouse or moving the phone)
+	// Desktop mouse or a touch screen: decides where the button goes, the size
+	// of the resting corner fold, and how the cover tilts
 	let finePointer = $state(true);
 	let reducedMotion = $state(false);
 
@@ -75,8 +76,10 @@
 	});
 
 	// Page height in page pixels: 700 in spread, the screen ratio in single
-	const pageH = $derived(spread ? 700 : Math.max(700, Math.round((520 * h) / w)));
-	const bookW = $derived(spread ? 1040 : 520);
+	const pageH = $derived(spread ? 700 : Math.max(700, Math.round((W * h) / w)));
+	const bookW = $derived(spread ? 2 * W : W);
+	// Where the spine is inside the book
+	const spineX = $derived(spread ? W : 0);
 
 	// On touch screens the button sits under the closed magazine, so the cover
 	// is kept a bit smaller there to leave room for it
@@ -86,17 +89,17 @@
 	// closed it is a cover sized to fit
 	const fit = $derived.by(() => {
 		if (spread) {
-			if (isOpen) return { s: Math.min((w - 32) / 1040, (h - 32) / 700), tx: 0, ty: 0 };
+			if (isOpen) return { s: Math.min((w - 32) / bookW, (h - 32) / 700), tx: 0, ty: 0 };
 			const s = buttonUnder
-				? Math.min((h * 0.68) / 700, (w * 0.42) / 520)
-				: Math.min((h * 0.78) / 700, (w * 0.45) / 520);
+				? Math.min((h * 0.68) / 700, (w * 0.42) / W)
+				: Math.min((h * 0.78) / 700, (w * 0.45) / W);
 			// Only one half is visible when closed, so shift it to the middle
-			return { s, tx: page === 0 ? -260 * s : 260 * s, ty: buttonUnder ? 0 : h * 0.05 };
+			return { s, tx: page === 0 ? (-W / 2) * s : (W / 2) * s, ty: buttonUnder ? 0 : h * 0.05 };
 		}
-		if (isOpen) return { s: w / 520, tx: 0, ty: 0 };
+		if (isOpen) return { s: w / W, tx: 0, ty: 0 };
 		// Closed on narrow screens the cover sits in the middle, with room for
 		// the title above and the button below
-		const s = Math.min((h - 210) / pageH, (w * 0.74) / 520);
+		const s = Math.min((h - 210) / pageH, (w * 0.74) / W);
 		return { s, tx: 0, ty: -10 };
 	});
 
@@ -131,7 +134,43 @@
 		return () => observer.disconnect();
 	});
 
-	/* ---------- Turning ---------- */
+	/* Resting corner folds */
+
+	// The corner of the page you can turn next is folded up a little, like a
+	// dog ear. Hovering it on desktop lifts it further; springs make it move
+	// like paper. Touch screens keep a slightly bigger fold to show it can be pulled.
+	const restFold = () => (finePointer ? 34 : 42);
+	const foldRight = new Spring(34, { stiffness: 0.12, damping: 0.45 });
+	const foldLeft = new Spring(34, { stiffness: 0.12, damping: 0.45 });
+
+	$effect(() => {
+		foldRight.set(restFold(), { instant: true });
+		foldLeft.set(restFold(), { instant: true });
+	});
+
+	// Corner spots at rest: the right page's corner, and the left page's corner
+	const rightRest = () => ({ x: W, y: pageH });
+	const leftRest = () => ({ x: -W, y: pageH });
+
+	// The fold shown on a still leaf, or null when it lies flat
+	function restingCorner(i) {
+		if (!usable) return null;
+		if (i === page && page < last) {
+			const k = foldRight.current;
+			return { x: W - k, y: pageH - k, side: 'right' };
+		}
+		// In single the previous page is off screen, so it has no visible fold
+		if (spread && i === page - 1 && isOpen) {
+			const k = foldLeft.current;
+			return { x: -W + k, y: pageH - k, side: 'left' };
+		}
+		return null;
+	}
+
+	// Where leaf i's corner is right now (null: lying flat)
+	const cornerOf = (i) => moving[i] ?? restingCorner(i);
+
+	/* Turning */
 
 	// Soft start and soft landing, like a hand turning a page
 	const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
@@ -139,58 +178,60 @@
 	// Each moving leaf gets a token, so a newer movement of the same leaf stops the older one
 	const tokens = {};
 	let alive = true;
+	onMount(() => () => (alive = false));
 
-	// Animates leaf i from turn `from` to `to` with requestAnimationFrame. JS
-	// instead of CSS so the bend, shading and shadows all follow the same value,
-	// and a drag can hand over to it smoothly.
-	function animate(i, from, to, { ms = TURN_MS * Math.abs(to - from), wait = 0 } = {}) {
+	// Moves leaf i's corner from one spot to another. On the way it rises in a
+	// soft arc, the way a hand lifts a page as it turns it over.
+	function moveCorner(i, side, from, to, { ms = TURN_MS, wait = 0 } = {}) {
 		const token = (tokens[i] = (tokens[i] ?? 0) + 1);
-		const dir = to > from ? 1 : -1;
-		moving[i] = { p: from, dir };
+		const lift = pageH * 0.14 * Math.min(Math.abs(to.x - from.x) / (2 * W), 1);
+		moving[i] = { x: from.x, y: from.y, side };
 		if (reducedMotion) ms = 0;
 		const start = performance.now() + wait;
 
 		const step = (now) => {
 			if (!alive || tokens[i] !== token) return;
 			const t = ms ? Math.min(Math.max((now - start) / ms, 0), 1) : 1;
-			moving[i] = { p: from + (to - from) * easeInOut(t), dir };
+			const e = easeInOut(t);
+			moving[i] = {
+				x: from.x + (to.x - from.x) * e,
+				y: from.y + (to.y - from.y) * e - lift * Math.sin(Math.PI * e),
+				side
+			};
 			if (t < 1) requestAnimationFrame(step);
 			else delete moving[i];
 		};
 		requestAnimationFrame(step);
 	}
 
-	onMount(() => () => (alive = false));
-
-	// How far leaf i is turned right now
-	const turnOf = (i) => moving[i]?.p ?? (i < page ? 1 : 0);
-
-	// One page forward (1) or back (-1)
+	// One page forward (1) or back (-1). The corner starts from wherever it is
+	// (the resting fold, or a drag) so there is no jump.
 	function go(dir) {
 		if (!usable) return;
-		// Read where the leaf is before changing the page, which moves its resting spot
 		if (dir > 0 && page < last) {
 			const i = page;
-			const from = turnOf(i);
+			const from = cornerOf(i) ?? rightRest();
 			page += 1;
-			animate(i, from, 1);
+			moveCorner(i, 'right', from, leftRest());
 		} else if (dir < 0 && page > 0) {
 			const i = page - 1;
-			const from = turnOf(i);
+			const from = cornerOf(i) ?? leftRest();
 			page -= 1;
-			animate(i, from, 0);
+			moveCorner(i, 'left', from, rightRest());
 		}
 	}
 
-	// Flip every turned leaf back, the last one first, 120ms apart, and zoom
+	// Turn every turned leaf back, the last one first, 120ms apart, and zoom
 	// out to the cover
 	function closeAll() {
 		if (page === 0) return;
 		const from = page;
-		const turns = Array.from({ length: from }, (_, i) => turnOf(i));
 		page = 0;
 		for (let i = 0; i < from; i++) {
-			animate(i, turns[i], 0, { ms: TURN_MS * 0.9, wait: (from - 1 - i) * 120 });
+			moveCorner(i, 'left', leftRest(), rightRest(), {
+				ms: TURN_MS * 0.85,
+				wait: (from - 1 - i) * 120
+			});
 		}
 	}
 
@@ -200,95 +241,89 @@
 	// LOOK INSIDE opens, READ AGAIN on the back cover closes back to the cover
 	const onCta = () => (page === last ? closeAll() : go(1));
 
-	/* ---------- Dragging a corner ---------- */
+	/* Pulling a corner */
 
-	// Grab the folded corner and pull: the page follows the finger or mouse.
-	// Let go past a third of the way and it finishes the turn, otherwise it
-	// falls back. A tap without moving is a normal page turn.
+	// Grab the folded corner and pull: the corner follows the finger or mouse.
+	// Let go past the middle of the page and it finishes the turn, otherwise
+	// it drops back. A tap without moving is a normal page turn.
 	let drag = null;
+
+	// Screen position to page pixels (spine at x 0)
+	function toPage(event) {
+		const rect = book.getBoundingClientRect();
+		return {
+			x: ((event.clientX - rect.left) / rect.width) * bookW - spineX,
+			y: ((event.clientY - rect.top) / rect.height) * pageH
+		};
+	}
 
 	function onCornerDown(event, dir) {
 		if (!usable || (dir > 0 ? page >= last : page <= 0)) return;
 		event.preventDefault();
-		// Keep getting the moves even when the pointer leaves the small corner
+		// Keep getting the moves when the pointer leaves the small corner
 		try {
 			event.currentTarget.setPointerCapture(event.pointerId);
 		} catch {
-			// Some browsers refuse capture for odd pointers; the drag still works on the corner
+			// Capture can be refused for unusual pointers; the drag still works on the corner
 		}
+		resetTilt();
 		const i = dir > 0 ? page : page - 1;
-		drag = { i, dir, x0: event.clientX, moved: false, rect: book.getBoundingClientRect() };
-		tokens[i] = (tokens[i] ?? 0) + 1; // stop any animation on this leaf
-		moving[i] = { p: turnOf(i), dir };
+		drag = { i, dir, side: dir > 0 ? 'right' : 'left', start: toPage(event), moved: false };
+		tokens[i] = (tokens[i] ?? 0) + 1; // stop any movement of this leaf
 	}
 
 	function onCornerMove(event) {
 		if (!drag) return;
-		const { rect, dir, i } = drag;
-		if (Math.abs(event.clientX - drag.x0) > 6) drag.moved = true;
-		// Across the whole book width from the corner's edge to the other edge
-		const p =
-			dir > 0
-				? (rect.right - event.clientX) / rect.width
-				: 1 - (event.clientX - rect.left) / rect.width;
-		moving[i] = { p: Math.min(Math.max(p, 0), 1), dir };
+		const p = toPage(event);
+		if (Math.hypot(p.x - drag.start.x, p.y - drag.start.y) > 6) drag.moved = true;
+		if (!drag.moved) return;
+		moving[drag.i] = { ...clampCorner(p.x, p.y, W, pageH), side: drag.side };
 	}
 
 	function onCornerUp() {
 		if (!drag) return;
-		const { i, dir, moved } = drag;
+		const { i, dir, side, moved } = drag;
 		drag = null;
-		const p = moving[i]?.p ?? 0;
-		const done = !moved || (dir > 0 ? p > 0.33 : p < 0.67);
+		if (!moved || !moving[i]) {
+			dir > 0 ? go(1) : back();
+			return;
+		}
+		const from = { x: moving[i].x, y: moving[i].y };
+		const done = dir > 0 ? from.x < W * 0.5 : from.x > -W * 0.5;
 		if (done) {
 			page += dir;
-			animate(i, p, dir > 0 ? 1 : 0);
+			moveCorner(i, side, from, dir > 0 ? leftRest() : rightRest(), { ms: TURN_MS * 0.7 });
 		} else {
-			animate(i, p, dir > 0 ? 0 : 1, { ms: 450 });
+			// Back to its resting fold
+			const k = (dir > 0 ? foldRight : foldLeft).current;
+			const rest = dir > 0 ? { x: W - k, y: pageH - k } : { x: -W + k, y: pageH - k };
+			moveCorner(i, side, from, rest, { ms: 450 });
 		}
 	}
 
-	/* ---------- How a leaf looks at turn p ---------- */
+	// Hovering a corner lifts its fold a little further (desktop)
+	function liftFold(spring, up) {
+		if (finePointer) spring.target = up ? 90 : restFold();
+	}
 
-	// Spine angle of the leaf: a full half turn in spread, almost one in single
-	const baseAngle = (p) => (spread ? -180 : -170) * p;
+	/* How each leaf is drawn */
 
-	// Bend between strips: strongest halfway, the outer edge runs ahead of the
-	// direction of the turn
-	const jointAngle = (m) => (m ? (-m.dir * BEND * Math.sin(m.p * Math.PI)) / (STRIPS - 1) : 0);
+	// The fold shape for leaf i, or null when it lies flat
+	function shapeOf(i) {
+		const c = cornerOf(i);
+		if (!c) return null;
+		const shape = curl({ x: c.x, y: c.y, side: c.side, W, H: pageH });
+		return shape && { ...shape, side: c.side };
+	}
 
-	// Turned leaves lie under each other in order, waiting ones on top in
-	// reverse, moving ones above all (in the order they would land)
+	// Moving leaves on top, then turned leaves under each other in order, and
+	// waiting ones in reverse
 	function zIndex(i) {
-		const m = moving[i];
-		if (m) return 40 + (m.p > 0.5 ? i : leaves.length - i);
+		if (moving[i]) return 40 + (moving[i].side === 'left' ? leaves.length - i : i);
 		return i < page ? i + 1 : leaves.length - i + 10;
 	}
 
-	// Darkening of a page side as it stands up, plus a little more on the
-	// strips further out while the page is bent
-	function shadeOf(i, side, k) {
-		const m = moving[i];
-		if (!m) return 0;
-		const up = side === 'front' ? Math.min(m.p * 2, 1) : Math.min((1 - m.p) * 2, 1);
-		return up * 0.35 + Math.sin(m.p * Math.PI) * (k / STRIPS) * 0.2;
-	}
-
-	// Shadow a moving leaf throws on the page under it: on the right page it
-	// shrinks toward the spine as the page lifts, on the left page it grows as
-	// the page comes down and is then covered by it
-	function castRight(i) {
-		const m = moving[i - 1];
-		return m ? { opacity: (1 - m.p) * 0.85, scale: 1 - m.p * 0.85 } : null;
-	}
-
-	function castLeft(i) {
-		const m = moving[i + 1];
-		if (!m || m.p < 0.5) return null;
-		return { opacity: Math.sin((m.p - 0.5) * 2 * Math.PI) * 0.8, scale: m.p };
-	}
-
-	/* ---------- Swipe and keyboard ---------- */
+	/* Swipe and keyboard */
 
 	// A swipe also fires a click on the page under the finger: ignore that click
 	let swipedAt = 0;
@@ -297,7 +332,7 @@
 		if (Date.now() - swipedAt > 400) action();
 	};
 
-	// Corners have their own drag, so a touch on a corner is not a swipe
+	// Corners have their own pull, so a touch on a corner is not a swipe
 	function onTouchStart(event) {
 		touchX = event.target.closest('.corner') ? null : event.touches[0].clientX;
 	}
@@ -322,7 +357,7 @@
 		event.preventDefault();
 	}
 
-	/* ---------- Tilt ---------- */
+	/* Tilt */
 
 	// While closed the cover leans and a glare follows: with the mouse on
 	// desktop, by moving the phone on touch screens
@@ -339,13 +374,14 @@
 		tilt = { x: 0, y: 0, gx: 50, gy: 50, on: false };
 	}
 
+	const clamp01 = (v) => Math.min(Math.max(v, 0), 1);
+
 	function onPointerMove(event) {
 		if (event.pointerType !== 'mouse' || !tiltable || drag) return;
 		const rect = coverArea.getBoundingClientRect();
-		const clamp = (v) => Math.min(Math.max(v, 0), 1);
 		setTilt(
-			clamp((event.clientX - rect.left) / rect.width),
-			clamp((event.clientY - rect.top) / rect.height)
+			clamp01((event.clientX - rect.left) / rect.width),
+			clamp01((event.clientY - rect.top) / rect.height)
 		);
 	}
 
@@ -361,72 +397,28 @@
 	function onOrientation(event) {
 		if (finePointer || !tiltable || event.gamma === null) return;
 		restBeta ??= event.beta;
-		const clamp = (v) => Math.min(Math.max(v, 0), 1);
-		setTilt(clamp(0.5 + event.gamma / 50), clamp(0.5 + (event.beta - restBeta) / 50));
+		setTilt(clamp01(0.5 + event.gamma / 50), clamp01(0.5 + (event.beta - restBeta) / 50));
 	}
 
 	let askedMotion = false;
 	function askMotion() {
 		if (askedMotion || finePointer) return;
 		askedMotion = true;
-		DeviceOrientationEvent?.requestPermission?.().catch(() => {});
+		globalThis.DeviceOrientationEvent?.requestPermission?.().catch(() => {});
 	}
 
 	// The visible cover: right half when closed on the front, left half on the
 	// back cover, the whole book in single layout. The tilt pivots on its centre.
-	const coverLeft = $derived(spread ? (page === 0 ? 520 : 0) : 0);
+	const coverLeft = $derived(spread ? (page === 0 ? W : 0) : 0);
 </script>
 
 <svelte:window onkeydown={onKeydown} ondeviceorientation={onOrientation} onclick={askMotion} />
-
-<!-- One strip of a leaf (k from the spine), with the strips further out
-     nested inside it so each one hinges on the one before. Each strip shows
-     its slice of the front page and, turned around, of the back page.
-     A leaf that is lying still is one single strip (count 1), so no seams
-     show; it is cut into strips only while it moves. -->
-{#snippet strip(i, leaf, k, joint, count)}
-	{@const sw = 520 / count}
-	<div
-		class="strip"
-		style:left="{k === 0 ? 0 : sw}px"
-		style:width="{sw}px"
-		style:transform="rotateY({k === 0 ? baseAngle(turnOf(i)) : joint}deg)"
-	>
-		<div class="slice" style:width="{count > 1 ? sw + 2 : sw}px">
-			{@render sheet(i, leaf.front, 'front', -k * sw, k)}
-		</div>
-		<div class="slice back" style:width="{count > 1 ? sw + 2 : sw}px">
-			{@render sheet(i, leaf.back, 'back', -(520 - (k + 1) * sw), k)}
-		</div>
-		{#if k < count - 1}
-			{@render strip(i, leaf, k + 1, joint, count)}
-		{/if}
-	</div>
-{/snippet}
-
-<!-- A whole page with its overlays, shifted so the slice shows the right part -->
-{#snippet sheet(i, content, side, offset, k)}
-	{@const cast = side === 'front' ? castRight(i) : castLeft(i)}
-	<div class="sheet" style:left="{offset}px">
-		<MagazinePage page={content} {issue} height={pageH} />
-		<div class="fold fold-{side}"></div>
-		{#if cast}
-			<div
-				class="cast cast-{side}"
-				style:opacity={cast.opacity}
-				style:transform="scaleX({cast.scale})"
-			></div>
-		{/if}
-		<div class="shade shade-{side}" style:opacity={shadeOf(i, side, k)}></div>
-	</div>
-{/snippet}
 
 {#if pages.length}
 	<div class="magazine" bind:this={root} style:--ease={EASE}>
 		<div
 			bind:this={book}
 			class="book"
-			class:spread
 			class:arrived
 			class:usable
 			style:left="{w / 2 - bookW / 2}px"
@@ -444,33 +436,87 @@
 				class="tilt"
 				class:tilting={tilt.on}
 				style:transform="perspective(1800px) rotateX({tilt.x}deg) rotateY({tilt.y}deg)"
-				style:transform-origin="{coverLeft + 260}px 50%"
+				style:transform-origin="{coverLeft + W / 2}px 50%"
 			>
 				<!-- Drop shadow under the closed cover or back cover -->
 				<div
 					class="cover-shadow"
 					class:show={!isOpen && arrived}
 					style:left="{coverLeft}px"
-					style:width="520px"
+					style:width="{W}px"
 				></div>
 
-				<!-- Each leaf in its own layer with its own perspective, so leaves
-				     never cut through each other and the stacking stays clean -->
+				<!-- One layer per leaf, with the spine at its left edge -->
 				{#each leaves as leaf, i (i)}
-					{@const m = moving[i]}
-					<div
-						class="leaf-layer"
-						style:z-index={zIndex(i)}
-						style:opacity={!spread && m
-							? Math.min(1, (1 - m.p) / 0.3)
-							: !spread && i < page
-								? 0
-								: 1}
-					>
-						<div class="leaf" style:left="{spread ? 520 : 0}px">
-							{@render strip(i, leaf, 0, jointAngle(m), m ? STRIPS : 1)}
+					{@const shape = shapeOf(i)}
+					{@const turned = i < page}
+					{#if shape || spread || !turned}
+						<div class="leaf" style:z-index={zIndex(i)} style:left="{spineX}px">
+							{#if shape}
+								<!-- The part still lying flat -->
+								<div
+									class="face"
+									style:left="{shape.side === 'right' ? 0 : -W}px"
+									style:clip-path={shape.flatClip}
+								>
+									<MagazinePage
+										page={shape.side === 'right' ? leaf.front : leaf.back}
+										{issue}
+										height={pageH}
+									/>
+									<div class="fold fold-{shape.side}"></div>
+								</div>
+
+								<!-- Shadow along the fold on the page underneath -->
+								<div class="clip" style:clip-path={shape.underClip}>
+									<div
+										class="ray ray-under"
+										style:left="{shape.mid.x}px"
+										style:top="{shape.mid.y}px"
+										style:opacity={shape.amount}
+										style:transform="rotate({shape.angle}deg)"
+									></div>
+								</div>
+
+								<!-- The folded over part, showing the other side of the paper,
+								     with a soft shadow under it and light on the fold -->
+								<div class="flap">
+									<div
+										class="face"
+										style:left="0px"
+										style:transform={shape.flapTransform}
+										style:clip-path={shape.flapClip}
+									>
+										<MagazinePage
+											page={shape.side === 'right' ? leaf.back : leaf.front}
+											{issue}
+											height={pageH}
+										/>
+									</div>
+									<div class="clip" style:clip-path={shape.flapArea}>
+										<div
+											class="ray ray-flap"
+											style:left="{shape.mid.x}px"
+											style:top="{shape.mid.y}px"
+											style:transform="rotate({shape.angle + 180}deg)"
+										></div>
+									</div>
+								</div>
+							{:else if turned}
+								<!-- Turned: its back lies on the left -->
+								<div class="face" style:left="{-W}px">
+									<MagazinePage page={leaf.back} {issue} height={pageH} />
+									<div class="fold fold-left"></div>
+								</div>
+							{:else}
+								<!-- Waiting: its front lies on the right -->
+								<div class="face" style:left="0px">
+									<MagazinePage page={leaf.front} {issue} height={pageH} />
+									<div class="fold fold-right"></div>
+								</div>
+							{/if}
 						</div>
-					</div>
+					{/if}
 				{/each}
 
 				<!-- Glare over the cover, a soft light spot that follows the tilt -->
@@ -479,7 +525,7 @@
 					class="glare"
 					class:on={tilt.on}
 					style:left="{coverLeft}px"
-					style:width="520px"
+					style:width="{W}px"
 					style:--gx="{tilt.gx}%"
 					style:--gy="{tilt.gy}%"
 				></div>
@@ -489,6 +535,7 @@
 			     right page (or the closed cover) goes forward -->
 			<button
 				class="hit hit-left"
+				class:wide={spread}
 				class:show={usable && isOpen}
 				type="button"
 				aria-label="Previous page"
@@ -497,6 +544,7 @@
 			></button>
 			<button
 				class="hit hit-right"
+				class:wide={spread}
 				class:show={usable && page < last}
 				type="button"
 				aria-label={page === 0 ? 'Open the magazine' : 'Next page'}
@@ -504,30 +552,34 @@
 				onclick={unlessSwiped(() => go(1))}
 			></button>
 
-			<!-- Folded page corners: tap to turn, or grab and pull the page over -->
+			<!-- Grab areas over the folded corners. The fold you see is the page
+			     itself; these only catch the pointer, and hide while a page moves.
+			     Keyboard users have the page buttons above, so these skip the tab order. -->
 			<button
 				class="corner corner-left"
-				class:show={usable && isOpen}
+				class:show={usable && isOpen && !busy}
 				type="button"
-				aria-label="Previous page"
-				tabindex={usable && isOpen ? 0 : -1}
+				aria-label="Pull the page back"
+				tabindex="-1"
 				onpointerdown={(event) => onCornerDown(event, -1)}
 				onpointermove={onCornerMove}
 				onpointerup={onCornerUp}
 				onpointercancel={onCornerUp}
-				onkeydown={(event) => event.key === 'Enter' && back()}
+				onpointerenter={() => liftFold(foldLeft, true)}
+				onpointerleave={() => liftFold(foldLeft, false)}
 			></button>
 			<button
 				class="corner corner-right"
-				class:show={usable && page < last}
+				class:show={usable && page < last && !busy}
 				type="button"
-				aria-label={page === 0 ? 'Open the magazine' : 'Next page'}
-				tabindex={usable && page < last ? 0 : -1}
+				aria-label="Pull the page over"
+				tabindex="-1"
 				onpointerdown={(event) => onCornerDown(event, 1)}
 				onpointermove={onCornerMove}
 				onpointerup={onCornerUp}
 				onpointercancel={onCornerUp}
-				onkeydown={(event) => event.key === 'Enter' && go(1)}
+				onpointerenter={() => liftFold(foldRight, true)}
+				onpointerleave={() => liftFold(foldRight, false)}
 			></button>
 		</div>
 
@@ -587,7 +639,7 @@
 
 	.book.usable {
 		transition:
-			transform 1s var(--ease),
+			transform 0.9s var(--ease),
 			opacity 0.6s;
 	}
 
@@ -616,102 +668,84 @@
 		opacity: 1;
 	}
 
-	/* One leaf, in a layer the size of the book with its own 3D depth */
-	.leaf-layer {
-		position: absolute;
-		inset: 0;
-		perspective: 2600px;
-		perspective-origin: 50% 50%;
-		pointer-events: none;
-	}
-
-	/* The leaf turns around its left edge (the spine) */
+	/* A leaf: a zero width layer at the spine; its pages hang left or right of it */
 	.leaf {
 		position: absolute;
 		top: 0;
-		width: 520px;
+		width: 0;
 		height: 100%;
-		transform-style: preserve-3d;
+		pointer-events: none;
 	}
 
-	/* A strip of the page, hinged on its left edge. Strips nest, so turning
-	   one carries every strip further out with it. */
-	.strip {
-		position: absolute;
-		top: 0;
-		height: 100%;
-		transform-style: preserve-3d;
-		transform-origin: left center;
-	}
-
-	/* What the strip shows on each side. While bending it is 2px wider than
-	   the strip (set in the markup) so no gap shows between strips. */
-	.slice {
-		position: absolute;
-		top: 0;
-		left: 0;
-		height: 100%;
-		overflow: hidden;
-		backface-visibility: hidden;
-		-webkit-backface-visibility: hidden;
-	}
-
-	.slice.back {
-		transform: rotateY(180deg);
-	}
-
-	/* The full page inside a slice, moved so the right part shows */
-	.sheet {
+	/* One page side, 520 page pixels wide */
+	.face {
 		position: absolute;
 		top: 0;
 		width: 520px;
 		height: 100%;
+		transform-origin: 0 0;
 	}
 
-	.fold,
-	.cast,
-	.shade {
+	/* Light fold shadow along the spine */
+	.fold {
 		position: absolute;
 		inset: 0;
 		pointer-events: none;
 	}
 
-	/* Light fold shadow along the spine */
-	.fold-front {
-		background: linear-gradient(90deg, rgb(0 0 0 / 0.18), rgb(0 0 0 / 0) 4%);
+	.fold-right {
+		background: linear-gradient(90deg, rgb(0 0 0 / 0.2), rgb(0 0 0 / 0) 5%);
 	}
 
-	.fold-back {
-		background: linear-gradient(270deg, rgb(0 0 0 / 0.15), rgb(0 0 0 / 0) 4%);
+	.fold-left {
+		background: linear-gradient(270deg, rgb(0 0 0 / 0.18), rgb(0 0 0 / 0) 5%);
 	}
 
-	/* Shadow from a turning page, darkest at the spine */
-	.cast-front {
-		background: linear-gradient(90deg, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.15) 30%, rgb(0 0 0 / 0) 70%);
-		transform-origin: left center;
+	/* A clip area in page pixels from the spine, for the shading */
+	.clip {
+		position: absolute;
+		inset: 0;
 	}
 
-	.cast-back {
+	/* A long band starting on the fold line and pointing along `angle`;
+	   its gradient gives the shading next to the fold */
+	.ray {
+		position: absolute;
+		width: 1400px;
+		height: 3000px;
+		margin-top: -1500px;
+		transform-origin: 0 50%;
+		pointer-events: none;
+	}
+
+	/* On the page underneath: dark right at the fold, fading out */
+	.ray-under {
 		background: linear-gradient(
-			270deg,
-			rgb(0 0 0 / 0.5),
-			rgb(0 0 0 / 0.15) 30%,
-			rgb(0 0 0 / 0) 70%
+			90deg,
+			rgb(0 0 0 / 0.5) 0,
+			rgb(0 0 0 / 0.22) 14px,
+			rgb(0 0 0 / 0.06) 60px,
+			rgb(0 0 0 / 0) 140px
 		);
-		transform-origin: right center;
 	}
 
-	/* Darkening as a page stands up, strongest toward the free edge */
-	.shade {
-		opacity: 0;
+	/* On the flap: a light edge where the paper bends, then a soft shade */
+	.ray-flap {
+		background: linear-gradient(
+			90deg,
+			rgb(255 255 255 / 0.32) 0,
+			rgb(255 255 255 / 0.08) 10px,
+			rgb(0 0 0 / 0) 40px,
+			rgb(0 0 0 / 0.06) 140px,
+			rgb(0 0 0 / 0.16) 420px
+		);
 	}
 
-	.shade-front {
-		background: linear-gradient(90deg, rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.5));
-	}
-
-	.shade-back {
-		background: linear-gradient(270deg, rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.5));
+	/* The folded part lies above the page and throws a soft shadow onto it */
+	.flap {
+		position: absolute;
+		inset: 0;
+		filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.35));
 	}
 
 	/* Light spot on the cover, above the pages */
@@ -764,8 +798,7 @@
 		width: 65%;
 	}
 
-	.spread .hit-left,
-	.spread .hit-right {
+	.hit.wide {
 		width: 50%;
 	}
 
@@ -774,26 +807,20 @@
 		outline-offset: -6px;
 	}
 
-	/* Folded page corner (page pixels, scaled with the magazine): the dark
-	   triangle is the page behind, the light one the curled paper. Above the
-	   click areas; it grows a little on hover and can be dragged. */
+	/* Grab area over a folded corner, above the click areas. Invisible: the
+	   fold under it is the page itself. */
 	.corner {
-		--size: 64px;
 		position: absolute;
 		bottom: 0;
 		z-index: 90;
-		width: var(--size);
-		height: var(--size);
+		width: 110px;
+		height: 110px;
 		padding: 0;
 		border: 0;
+		background: none;
 		cursor: grab;
 		touch-action: none;
-		opacity: 0;
 		pointer-events: none;
-		transition:
-			opacity 0.4s,
-			width 0.3s cubic-bezier(0.3, 1.4, 0.5, 1),
-			height 0.3s cubic-bezier(0.3, 1.4, 0.5, 1);
 	}
 
 	.corner:active {
@@ -801,35 +828,15 @@
 	}
 
 	.corner.show {
-		opacity: 1;
 		pointer-events: auto;
-	}
-
-	.corner:hover,
-	.corner:focus-visible {
-		--size: 80px;
 	}
 
 	.corner-right {
 		right: 0;
-		background: linear-gradient(
-			315deg,
-			rgb(10 10 10 / 0.85) 0 50%,
-			#f4f1ea 50%,
-			#e2ddd2 72%,
-			#b9b3a7 100%
-		);
 	}
 
 	.corner-left {
 		left: 0;
-		background: linear-gradient(
-			45deg,
-			rgb(10 10 10 / 0.85) 0 50%,
-			#f4f1ea 50%,
-			#e2ddd2 72%,
-			#b9b3a7 100%
-		);
 	}
 
 	/* Button in the site style: red graffiti words like the menu and the
