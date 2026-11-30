@@ -80,6 +80,8 @@
 	const bookW = $derived(spread ? 2 * W : W);
 	// Where the spine is inside the book
 	const spineX = $derived(spread ? W : 0);
+	// Size of the fold window: big enough to hold a whole page at any angle
+	const foldWindow = $derived(Math.ceil(2 * Math.hypot(W, pageH)));
 
 	// On touch screens the button sits under the closed magazine, so the cover
 	// is kept a bit smaller there to leave room for it
@@ -221,13 +223,15 @@
 		}
 	}
 
-	// Turn every turned leaf back, the last one first, 120ms apart, and zoom
-	// out to the cover
+	// Turn the turned leaves back, the last one first, 120ms apart, and zoom
+	// out to the cover. Only the top three are animated (you can't see the
+	// ones under them move anyway); the rest go back at once, which keeps it
+	// smooth however thick the magazine is.
 	function closeAll() {
 		if (page === 0) return;
 		const from = page;
 		page = 0;
-		for (let i = 0; i < from; i++) {
+		for (let i = Math.max(0, from - 3); i < from; i++) {
 			moveCorner(i, 'left', leftRest(), rightRest(), {
 				ms: TURN_MS * 0.85,
 				wait: (from - 1 - i) * 120
@@ -315,6 +319,31 @@
 		const shape = curl({ x: c.x, y: c.y, side: c.side, W, H: pageH });
 		return shape && { ...shape, side: c.side };
 	}
+
+	// Only leaves you can see are drawn: the two lying open on top, the ones
+	// right under them (they show when a page lifts), and any that move.
+	// Every other leaf is hidden, so a long magazine costs no more than a short one.
+	function isVisible(i) {
+		if (moving[i] || moving[i - 1] || moving[i + 1]) return true;
+		return i >= page - 2 && i <= page + 1;
+	}
+
+	// Slow connections: warm up the photos of the next pages (and the one
+	// before) while you look at this one, so a turn never shows an empty page.
+	// Each photo is only asked for once.
+	const warmed = new Set();
+	$effect(() => {
+		const near = [page - 1, page, page + 1, page + 2];
+		for (const i of near) {
+			for (const p of [leaves[i]?.front, leaves[i]?.back]) {
+				if (!p?.src || warmed.has(p.src)) continue;
+				warmed.add(p.src);
+				const img = new Image();
+				img.decoding = 'async';
+				img.src = p.src;
+			}
+		}
+	});
 
 	// Moving leaves on top, then turned leaves under each other in order, and
 	// waiting ones in reverse
@@ -446,77 +475,82 @@
 					style:width="{W}px"
 				></div>
 
-				<!-- One layer per leaf, with the spine at its left edge -->
+				<!-- One layer per leaf, with the spine at its left edge. Every leaf
+				     always has the same parts (both page sides, the fold window and the
+				     shading); folding only changes their positions and what is shown,
+				     so nothing is rebuilt when a page starts or stops moving. -->
 				{#each leaves as leaf, i (i)}
 					{@const shape = shapeOf(i)}
 					{@const turned = i < page}
-					{#if shape || spread || !turned}
-						<div class="leaf" style:z-index={zIndex(i)} style:left="{spineX}px">
-							{#if shape}
-								<!-- The part still lying flat -->
-								<div
-									class="face"
-									style:left="{shape.side === 'right' ? 0 : -W}px"
-									style:clip-path={shape.flatClip}
-								>
-									<MagazinePage
-										page={shape.side === 'right' ? leaf.front : leaf.back}
-										{issue}
-										height={pageH}
-									/>
-									<div class="fold fold-{shape.side}"></div>
-								</div>
+					{@const lies = shape ? shape.side : turned ? 'left' : 'right'}
+					{@const flatLeft = lies === 'right' ? 0 : -W}
+					<div
+						class="leaf"
+						class:hidden={!isVisible(i) || (!spread && turned && !shape)}
+						style:z-index={zIndex(i)}
+						style:left="{spineX}px"
+					>
+						<!-- Shadow along the fold on the page underneath, kept inside that page -->
+						<div class="under-box" class:off={!shape} style:left="{flatLeft}px">
+							<div
+								class="ray ray-under"
+								style:opacity={shape?.amount ?? 0}
+								style:transform={shape
+									? `translate(${shape.mid.x - flatLeft}px, ${shape.mid.y}px) rotate(${shape.angle}deg)`
+									: null}
+							></div>
+						</div>
 
-								<!-- Shadow along the fold on the page underneath -->
-								<div class="clip" style:clip-path={shape.underClip}>
-									<div
-										class="ray ray-under"
-										style:left="{shape.mid.x}px"
-										style:top="{shape.mid.y}px"
-										style:opacity={shape.amount}
-										style:transform="rotate({shape.angle}deg)"
-									></div>
-								</div>
-
-								<!-- The folded over part, showing the other side of the paper,
-								     with a soft shadow under it and light on the fold -->
-								<div class="flap">
+						<!-- A window whose edge is the fold line: what is on the lifted side
+						     is cut off. The inner layer turns the other way, so the pages
+						     inside sit in their normal place. While the page moves only
+						     these transforms change. Flat, both are switched off. -->
+						<div
+							class="half"
+							class:flat={!shape}
+							style:width="{foldWindow}px"
+							style:height="{foldWindow * 2}px"
+							style:transform={shape
+								? `translate(${shape.mid.x}px, ${shape.mid.y}px) rotate(${shape.keepAngle}deg) translate(0, ${-foldWindow}px)`
+								: null}
+						>
+							<div
+								class="half-inner"
+								style:height="{pageH}px"
+								style:transform={shape
+									? `translate(0, ${foldWindow}px) rotate(${-shape.keepAngle}deg) translate(${-shape.mid.x}px, ${-shape.mid.y}px)`
+									: null}
+							>
+								<!-- Both sides of the paper. The side it lies on is flat; the
+								     other side is the folded over part (or hidden when flat). -->
+								{#each ['front', 'back'] as faceSide (faceSide)}
+									{@const flat = faceSide === 'front' ? lies === 'right' : lies === 'left'}
+									{@const flap = !flat && !!shape}
 									<div
 										class="face"
-										style:left="0px"
-										style:transform={shape.flapTransform}
-										style:clip-path={shape.flapClip}
+										class:off={!flat && !flap}
+										class:flap
+										style:left="{flap || faceSide === 'front' ? 0 : -W}px"
+										style:transform={flap ? shape.flapTransform : null}
 									>
-										<MagazinePage
-											page={shape.side === 'right' ? leaf.back : leaf.front}
-											{issue}
-											height={pageH}
-										/>
-									</div>
-									<div class="clip" style:clip-path={shape.flapArea}>
+										<MagazinePage page={leaf[faceSide]} {issue} height={pageH} />
+										<div
+											class="fold fold-{faceSide === 'front' ? 'right' : 'left'}"
+											class:off={flap}
+										></div>
+										<!-- Light where the paper bends, on the folded part -->
 										<div
 											class="ray ray-flap"
-											style:left="{shape.mid.x}px"
-											style:top="{shape.mid.y}px"
-											style:transform="rotate({shape.angle + 180}deg)"
+											class:off={!flap}
+											style:transform={flap
+												? `translate(${shape.flapRay.x}px, ${shape.flapRay.y}px) rotate(${shape.flapRay.angle}deg)`
+												: null}
 										></div>
 									</div>
-								</div>
-							{:else if turned}
-								<!-- Turned: its back lies on the left -->
-								<div class="face" style:left="{-W}px">
-									<MagazinePage page={leaf.back} {issue} height={pageH} />
-									<div class="fold fold-left"></div>
-								</div>
-							{:else}
-								<!-- Waiting: its front lies on the right -->
-								<div class="face" style:left="0px">
-									<MagazinePage page={leaf.front} {issue} height={pageH} />
-									<div class="fold fold-right"></div>
-								</div>
-							{/if}
+								{/each}
+							</div>
 						</div>
-					{/if}
+					</div>
 				{/each}
 
 				<!-- Glare over the cover, a soft light spot that follows the tilt -->
@@ -677,6 +711,11 @@
 		pointer-events: none;
 	}
 
+	/* Leaves out of sight are not drawn at all */
+	.leaf.hidden {
+		display: none;
+	}
+
 	/* One page side, 520 page pixels wide */
 	.face {
 		position: absolute;
@@ -684,6 +723,52 @@
 		width: 520px;
 		height: 100%;
 		transform-origin: 0 0;
+	}
+
+	/* The fold window: its left edge is the fold line, everything on its
+	   side of the fold shows. It and its inner layer only ever move, so the
+	   browser keeps the drawn photos and just shifts them each frame. */
+	.half {
+		position: absolute;
+		top: 0;
+		left: 0;
+		overflow: hidden;
+		transform-origin: 0 0;
+		will-change: transform;
+	}
+
+	.half-inner {
+		position: absolute;
+		top: 0;
+		left: 0;
+		transform-origin: 0 0;
+		will-change: transform;
+	}
+
+	/* Flat page: no fold window, nothing is cut off */
+	.half.flat {
+		overflow: visible;
+	}
+
+	/* Parts not in use right now */
+	.off {
+		display: none;
+	}
+
+	/* The folded part: the other side of the page, mirrored over the fold */
+	.flap {
+		left: 0;
+		overflow: hidden;
+	}
+
+	/* Keeps the shadow on the page underneath inside that page */
+	.under-box {
+		position: absolute;
+		top: 0;
+		width: 520px;
+		height: 100%;
+		overflow: hidden;
+		pointer-events: none;
 	}
 
 	/* Light fold shadow along the spine */
@@ -701,21 +786,18 @@
 		background: linear-gradient(270deg, rgb(0 0 0 / 0.18), rgb(0 0 0 / 0) 5%);
 	}
 
-	/* A clip area in page pixels from the spine, for the shading */
-	.clip {
-		position: absolute;
-		inset: 0;
-	}
-
 	/* A long band starting on the fold line and pointing along `angle`;
 	   its gradient gives the shading next to the fold */
 	.ray {
 		position: absolute;
-		width: 1400px;
-		height: 3000px;
-		margin-top: -1500px;
+		top: 0;
+		left: 0;
+		width: 900px;
+		height: 2000px;
+		margin-top: -1000px;
 		transform-origin: 0 50%;
 		pointer-events: none;
+		will-change: transform;
 	}
 
 	/* On the page underneath: dark right at the fold, fading out */
@@ -737,15 +819,9 @@
 			rgb(255 255 255 / 0.08) 10px,
 			rgb(0 0 0 / 0) 40px,
 			rgb(0 0 0 / 0.06) 140px,
-			rgb(0 0 0 / 0.16) 420px
+			rgb(0 0 0 / 0.16) 420px,
+			rgb(0 0 0 / 0.18) 900px
 		);
-	}
-
-	/* The folded part lies above the page and throws a soft shadow onto it */
-	.flap {
-		position: absolute;
-		inset: 0;
-		filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.35));
 	}
 
 	/* Light spot on the cover, above the pages */
@@ -761,13 +837,14 @@
 			rgb(255 255 255 / 0.08) 35%,
 			rgb(255 255 255 / 0) 65%
 		);
-		mix-blend-mode: soft-light;
 		opacity: 0;
 		transition: opacity 0.4s;
 	}
 
+	/* Blending is costly, so it is only switched on while the glare shows */
 	.glare.on {
 		opacity: 1;
+		mix-blend-mode: soft-light;
 	}
 
 	/* Invisible click areas over the pages. Spread: one per page.

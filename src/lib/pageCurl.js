@@ -28,39 +28,17 @@ export function clampCorner(x, y, W, H) {
 	return { x: px, y: py };
 }
 
-// Cuts a polygon with a straight line and keeps the part where
-// (point - m) . n is positive (keep = 1) or negative (keep = -1)
-function cut(points, m, n, keep) {
-	const side = (p) => keep * ((p.x - m.x) * n.x + (p.y - m.y) * n.y);
-	const out = [];
-	for (let i = 0; i < points.length; i++) {
-		const a = points[i];
-		const b = points[(i + 1) % points.length];
-		const sa = side(a);
-		const sb = side(b);
-		if (sa >= 0) out.push(a);
-		if (sa * sb < 0) {
-			const t = sa / (sa - sb);
-			out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
-		}
-	}
-	return out;
-}
-
-// CSS clip path from points, shifted by dx. Fewer than 3 points hides everything.
-const polygon = (points, dx = 0) =>
-	points.length < 3
-		? 'polygon(0 0, 0 0, 0 0)'
-		: `polygon(${points.map((p) => `${(p.x - dx).toFixed(2)}px ${p.y.toFixed(2)}px`).join(', ')})`;
-
 // Everything needed to draw a page whose corner is pulled to (x, y).
 // Returns null when the corner is at rest (the page is simply flat).
-//   flatClip:      what is left of the flat side, for the page lying there
+// Only angles and positions come out, no cut out shapes: the page is shown
+// through a rotated window whose edge is the fold, so a frame of the
+// animation only moves layers and never draws the photos again.
+//   mid:           a point on the fold line
+//   angle:         direction from the fold into the part that lifts off
+//   keepAngle:     direction from the fold into the part that stays (and the flap)
 //   flapTransform: CSS matrix that folds the other side of the page over
-//   flapClip:      the part of that other side that shows on the flap
-//   underClip:     the area the page has lifted off (the page below shows)
-//   flapArea:      the flap on screen, for its shading
-//   mid, angle:    a point on the fold and the direction into the lifted area
+//   flapRay:       where the light on the fold starts on the flap page, and its angle
+//   amount:        0 to 1, how far the corner has come, to fade shading in from rest
 export function curl({ x, y, side, W, H }) {
 	const restX = side === 'right' ? W : -W;
 	const p = clampCorner(x, y, W, H);
@@ -73,22 +51,7 @@ export function curl({ x, y, side, W, H }) {
 	// n points from the fold into the part that lifts off.
 	const m = { x: (restX + p.x) / 2, y: (H + p.y) / 2 };
 	const n = { x: dx / len, y: dy / len };
-
-	const left = side === 'right' ? 0 : -W;
-	const page = [
-		{ x: left, y: 0 },
-		{ x: left + W, y: 0 },
-		{ x: left + W, y: H },
-		{ x: left, y: H }
-	];
-	const lifted = cut(page, m, n, 1);
-	const flat = cut(page, m, n, -1);
-
-	// Mirroring across the fold line
-	const reflect = (q) => {
-		const d = 2 * ((q.x - m.x) * n.x + (q.y - m.y) * n.y);
-		return { x: q.x - d * n.x, y: q.y - d * n.y };
-	};
+	const deg = (vx, vy) => (Math.atan2(vy, vx) * 180) / Math.PI;
 
 	// The other side of the paper, drawn as a page at x 0 to W, is first turned
 	// back to front (x becomes c - x, c = W on the right, 0 on the left, which
@@ -98,24 +61,16 @@ export function curl({ x, y, side, W, H }) {
 	const r12 = -2 * n.x * n.y;
 	const r22 = 1 - 2 * n.y * n.y;
 	const k = 2 * (m.x * n.x + m.y * n.y);
-	const a = -r11;
-	const b = -r12;
-	const cc = r12;
-	const d = r22;
-	const e = r11 * c + k * n.x;
-	const f = r12 * c + k * n.y;
-
-	const flapLocal = lifted.map((q) => ({ x: c - q.x, y: q.y }));
+	const matrix = [-r11, -r12, r12, r22, r11 * c + k * n.x, r12 * c + k * n.y];
 
 	return {
-		flatClip: polygon(flat, left),
-		flapTransform: `matrix(${a}, ${b}, ${cc}, ${d}, ${e}, ${f})`,
-		flapClip: polygon(flapLocal),
-		underClip: polygon(lifted),
-		flapArea: polygon(lifted.map(reflect)),
 		mid: m,
-		angle: (Math.atan2(n.y, n.x) * 180) / Math.PI,
-		// How far the corner has come, 0 to 1, to fade shadows in from rest
+		angle: deg(n.x, n.y),
+		keepAngle: deg(-n.x, -n.y),
+		flapTransform: `matrix(${matrix.join(', ')})`,
+		// On the flap page the fold sits at the mirrored spot and the light runs
+		// away from it, into the flap
+		flapRay: { x: c - m.x, y: m.y, angle: deg(-n.x, n.y) },
 		amount: Math.min(len / 60, 1)
 	};
 }
