@@ -11,6 +11,16 @@
 
 	const isCover = $derived(page?.position === 1);
 
+	// A photo that is still loading is hidden and fades in once it is there, so
+	// a slow connection shows a calm dark page instead of a photo drawing in
+	// line by line. Photos already loaded (most of them, after the first time)
+	// show straight away, so folds never flash.
+	let img = $state();
+	let pending = $state(false);
+	$effect(() => {
+		if (img && !img.complete) pending = true;
+	});
+
 	// Credits sit on the outer edge: right on right hand (odd) pages, left on
 	// even pages. The cover keeps it left because the barcode is on the right.
 	const creditRight = $derived(page && page.position > 1 && page.position % 2 === 1);
@@ -24,20 +34,46 @@
 
 	// Bar widths for the barcode drawing: [x, width]
 	const BARS = [
-		[0, 2], [4, 1], [7, 3], [12, 1], [15, 2], [19, 1], [22, 3], [27, 1], [30, 2], [34, 1],
-		[37, 2], [41, 3], [46, 1], [49, 2], [53, 1], [56, 3], [61, 1], [64, 2], [68, 1], [71, 3]
+		[0, 2],
+		[4, 1],
+		[7, 3],
+		[12, 1],
+		[15, 2],
+		[19, 1],
+		[22, 3],
+		[27, 1],
+		[30, 2],
+		[34, 1],
+		[37, 2],
+		[41, 3],
+		[46, 1],
+		[49, 2],
+		[53, 1],
+		[56, 3],
+		[61, 1],
+		[64, 2],
+		[68, 1],
+		[71, 3]
 	];
 </script>
 
 <div class="page" class:blank={!page} style:height="{height}px">
 	{#if page}
 		<!-- focus_x / focus_y pick the part of the photo that stays in view when cropped -->
+		<!-- The cover loads first and eagerly; other pages load when near.
+		     Decoding off the main thread keeps page turns smooth. -->
 		<img
 			src={page.src}
 			alt={page.alt}
+			bind:this={img}
+			class:pending
 			style:object-position="{page.focus_x}% {page.focus_y}%"
 			loading={isCover ? 'eager' : 'lazy'}
+			fetchpriority={isCover ? 'high' : 'auto'}
+			decoding="async"
 			draggable="false"
+			onload={() => (pending = false)}
+			onerror={() => (pending = false)}
 		/>
 
 		{#if isCover && issue}
@@ -83,6 +119,11 @@
 		height: 100%;
 		object-fit: cover;
 		user-select: none;
+		transition: opacity 0.4s;
+	}
+
+	img.pending {
+		opacity: 0;
 	}
 
 	.fade {
