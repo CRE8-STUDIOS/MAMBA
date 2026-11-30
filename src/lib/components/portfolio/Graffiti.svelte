@@ -2,7 +2,8 @@
   The MAMBA / PORT / FOLIO graffiti behind the magazine. Each letter stroke
   sprays itself on in turn (phase 2), then the drips run down and paint drops
   appear at their ends (phase 4). On wide screens it sits centred behind the
-  magazine; on narrow screens it is centred on the screen too, full width.
+  magazine; on narrow screens it is centred too and wider than the screen,
+  so it shows around the magazine.
   The words are tilted a little and the strokes wobble, so it looks hand
   sprayed instead of neat. `dim` fades it back while the magazine is open.
 -->
@@ -187,14 +188,23 @@
 </div>
 
 <style>
-	/* Narrow screens: full width, 68% as tall, centred on the screen */
+	/* Narrow screens: wider than the screen and centred, so the letters stick
+	   out around the magazine in the middle. The stage crops the sides. */
 	.graffiti {
+		--w: 130vw;
 		position: absolute;
-		top: calc(50% - 34vw);
-		left: 0;
-		width: 100%;
+		top: calc(50% - var(--w) * 0.34);
+		left: calc(50% - var(--w) / 2);
+		width: var(--w);
 		aspect-ratio: 1000 / 680;
 		transition: opacity 0.8s;
+	}
+
+	/* Phones: bigger still, the cover takes most of the width there */
+	@media (max-width: 599px) {
+		.graffiti {
+			--w: 190vw;
+		}
 	}
 
 	/* Wide screens (900px+ and landscape): at most 86% wide or 1200px,
