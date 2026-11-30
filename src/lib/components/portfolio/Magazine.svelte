@@ -258,7 +258,7 @@
 			></button>
 		</div>
 
-		<!-- Yellow button while closed: open on the cover, start over on the back cover -->
+		<!-- Graffiti button while closed: open on the cover, start over on the back cover -->
 		<button
 			class="cta"
 			class:wide={spread}
@@ -267,7 +267,7 @@
 			tabindex={usable && !isOpen ? 0 : -1}
 			onclick={onCta}
 		>
-			{page === last ? 'READ AGAIN ↺' : 'LOOK INSIDE →'}
+			{page === last ? 'Read again' : 'Look inside'}
 		</button>
 
 		<!-- Close button while open -->
@@ -451,30 +451,25 @@
 		filter: drop-shadow(4px -4px 6px rgb(0 0 0 / 0.35));
 	}
 
-	/* Yellow button. Narrow screens: centred at the bottom. */
+	/* Button in the site style: red graffiti words like the menu and the
+	   Digitals links. Narrow screens: centred at the bottom. */
 	.cta {
 		position: absolute;
 		z-index: 30;
 		left: 50%;
 		bottom: max(20px, 3svh);
-		width: 192px;
-		height: 48px;
-		margin-left: -96px;
-		padding: 0 22px;
-		border: 2px solid #111;
-		background: #ffd400;
-		color: #111;
-		font-family: 'Space Mono', ui-monospace, Menlo, monospace;
-		font-size: 12px;
-		font-weight: 700;
-		letter-spacing: 3px;
+		padding: var(--space-xs) var(--space-sm);
+		transform: translateX(-50%);
+		font-family: var(--font-graffiti);
+		font-size: var(--text-md);
+		line-height: 1.2;
+		letter-spacing: 0;
+		text-transform: uppercase;
 		white-space: nowrap;
+		color: var(--color-accent);
 		opacity: 0;
 		pointer-events: none;
-		transition:
-			opacity 0.5s,
-			background-color 0.25s,
-			color 0.25s;
+		transition: opacity 0.5s;
 	}
 
 	/* Wide screens: bottom right corner */
@@ -482,8 +477,7 @@
 		left: auto;
 		right: 48px;
 		bottom: 40px;
-		width: auto;
-		margin-left: 0;
+		transform: none;
 	}
 
 	.cta.show {
@@ -491,10 +485,10 @@
 		pointer-events: auto;
 	}
 
-	.cta:hover,
-	.cta:focus-visible {
-		background: #111;
-		color: #ffd400;
+	/* Already red, so hover fades it a little, like the Digitals links */
+	.cta.show:hover,
+	.cta.show:focus-visible {
+		opacity: 0.7;
 	}
 
 	/* Round X in the top right while open */
