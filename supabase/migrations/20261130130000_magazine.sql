@@ -78,3 +78,11 @@ create policy "magazine_pages: read published"
         and i.is_published = true
     )
   );
+
+
+/* Storage: a public bucket for the page photos. Public means every file has a
+   link anyone can open, which the site uses to show the photos. Uploading is
+   only possible from the dashboard, since there are no upload policies. */
+insert into storage.buckets (id, name, public)
+values ('magazine', 'magazine', true)
+on conflict (id) do update set public = true;
