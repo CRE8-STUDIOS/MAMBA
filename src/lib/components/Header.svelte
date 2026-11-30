@@ -2,6 +2,7 @@
   Site header on every page: MAMBA logo, the scribble menu button and the menu
   card (Digitals, Portfolio, Work). On the home page it floats over the
   hero in white with the logo in the top-left corner; everywhere else it's black in the normal page flow.
+  On Portfolio the logo is left out, since that page has its own big title.
 -->
 
 <script>
@@ -25,6 +26,10 @@
 	];
 
 	const isHome = $derived(page.route.id === '/');
+
+	// Portfolio has its own big MAMBA / PORTFOLIO title at the top, so the
+	// small logo is left out there (on phones they would run into each other)
+	const isPortfolio = $derived(page.route.id === '/portfolio');
 
 	// Close the menu after moving to another page, so it isn't still open there.
 	afterNavigate(() => {
@@ -65,9 +70,11 @@
 <svelte:window onkeydown={onKeydown} onclick={onWindowClick} />
 
 <header class:home={isHome}>
-	<a class="logo font-display" href="/">
-		<span class="logo-word">MAMBA</span>
-	</a>
+	{#if !isPortfolio}
+		<a class="logo font-display" href="/">
+			<span class="logo-word">MAMBA</span>
+		</a>
+	{/if}
 
 	<button
 		bind:this={button}
