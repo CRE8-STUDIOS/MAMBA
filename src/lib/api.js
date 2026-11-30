@@ -62,6 +62,40 @@ export function getPortfolioSpreads() {
 	);
 }
 
+// Newest published issue with its pages in reading order, for the Portfolio
+// page. Each image_path becomes a public URL here, so the page gets plain
+// links and the Supabase client stays on the server. RLS already hides drafts
+// from visitors; the is_published filter keeps them hidden when signed in too.
+/** @returns {Promise<{ issue: import('#lib/types.js').MagazineIssue | null, pages: import('#lib/types.js').MagazinePage[] }>} */
+export async function loadMagazine() {
+	const row = await request(
+		'loadMagazine',
+		supabase
+			.from('magazine_issues')
+			.select(
+				'id, slug, masthead, issue_label, season_label, is_published, created_at, magazine_pages(id, position, image_path, alt, credit, focus_x, focus_y)'
+			)
+			.eq('is_published', true)
+			.order('created_at', { ascending: false })
+			.order('position', { referencedTable: 'magazine_pages' })
+			.limit(1)
+			.maybeSingle(),
+		null
+	);
+
+	// No published issue yet: the page shows its empty state
+	if (!row) return { issue: null, pages: [] };
+
+	// Split the pages off the issue and swap each storage path for its URL
+	const { magazine_pages: rows = [], ...issue } = row;
+	const pages = rows.map(({ image_path, ...page }) => ({
+		...page,
+		src: supabase.storage.from('magazine').getPublicUrl(image_path).data.publicUrl
+	}));
+
+	return { issue, pages };
+}
+
 // Published projects for a grid. The extra is_published filter keeps drafts
 // hidden even for a signed-in user (RLS already hides them from visitors).
 export function getProjects({ category, type } = {}) {
