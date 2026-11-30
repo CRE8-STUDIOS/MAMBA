@@ -47,3 +47,34 @@ create table if not exists public.magazine_pages (
 
 comment on table public.magazine_pages is
   'Pages of a magazine issue in reading order. image_path is a path in the magazine storage bucket.';
+
+
+/* Access: visitors can only read published issues and the pages of those
+   issues. There are no write policies, so nobody can change anything through
+   the website. You edit the content in the Supabase dashboard instead, which
+   is allowed to bypass these rules. */
+grant select on public.magazine_issues, public.magazine_pages to anon, authenticated;
+
+alter table public.magazine_issues enable row level security;
+alter table public.magazine_pages  enable row level security;
+
+drop policy if exists "magazine_issues: read published" on public.magazine_issues;
+create policy "magazine_issues: read published"
+  on public.magazine_issues for select
+  to anon, authenticated
+  using (is_published = true);
+
+/* A page is only visible when its issue is published, so the pages of a
+   draft issue can't be read early by asking for this table directly. */
+drop policy if exists "magazine_pages: read published" on public.magazine_pages;
+create policy "magazine_pages: read published"
+  on public.magazine_pages for select
+  to anon, authenticated
+  using (
+    exists (
+      select 1
+      from public.magazine_issues i
+      where i.id = magazine_pages.issue_id
+        and i.is_published = true
+    )
+  );
