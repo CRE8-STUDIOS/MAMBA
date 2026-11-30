@@ -90,15 +90,17 @@
 	// Scale and offset of the whole magazine: open it fills the screen,
 	// closed it is a cover sized to fit
 	const fit = $derived.by(() => {
+		const view = holdView ?? page;
+		const viewOpen = view > 0 && view < last;
 		if (spread) {
-			if (isOpen) return { s: Math.min((w - 32) / bookW, (h - 32) / 700), tx: 0, ty: 0 };
+			if (viewOpen) return { s: Math.min((w - 32) / bookW, (h - 32) / 700), tx: 0, ty: 0 };
 			const s = buttonUnder
 				? Math.min((h * 0.68) / 700, (w * 0.42) / W)
 				: Math.min((h * 0.78) / 700, (w * 0.45) / W);
 			// Only one half is visible when closed, so shift it to the middle
-			return { s, tx: page === 0 ? (-W / 2) * s : (W / 2) * s, ty: buttonUnder ? 0 : h * 0.05 };
+			return { s, tx: view === 0 ? (-W / 2) * s : (W / 2) * s, ty: buttonUnder ? 0 : h * 0.05 };
 		}
-		if (isOpen) return { s: w / W, tx: 0, ty: 0 };
+		if (viewOpen) return { s: w / W, tx: 0, ty: 0 };
 		// Closed on narrow screens the cover sits in the middle, with room for
 		// the title above and the button below
 		const s = Math.min((h - 210) / pageH, (w * 0.74) / W);
@@ -186,7 +188,8 @@
 	// soft arc, the way a hand lifts a page as it turns it over.
 	function moveCorner(i, side, from, to, { ms = TURN_MS, wait = 0 } = {}) {
 		const token = (tokens[i] = (tokens[i] ?? 0) + 1);
-		const lift = pageH * 0.14 * Math.min(Math.abs(to.x - from.x) / (2 * W), 1);
+		// A low arc keeps the fold fairly upright, like stiffer magazine paper
+		const lift = pageH * 0.06 * Math.min(Math.abs(to.x - from.x) / (2 * W), 1);
 		moving[i] = { x: from.x, y: from.y, side };
 		if (reducedMotion) ms = 0;
 		const start = performance.now() + wait;
@@ -209,7 +212,7 @@
 	// One page forward (1) or back (-1). The corner starts from wherever it is
 	// (the resting fold, or a drag) so there is no jump.
 	function go(dir) {
-		if (!usable) return;
+		if (!usable || drag) return;
 		if (dir > 0 && page < last) {
 			const i = page;
 			const from = cornerOf(i) ?? rightRest();
@@ -223,21 +226,28 @@
 		}
 	}
 
-	// Turn the turned leaves back, the last one first, 120ms apart, and zoom
-	// out to the cover. Only the top three are animated (you can't see the
-	// ones under them move anyway); the rest go back at once, which keeps it
-	// smooth however thick the magazine is.
+	// Turn every turned leaf back, the top one first and the cover last, so
+	// they land in the right order with the cover on top. The gap between
+	// them shrinks for thick magazines so closing never takes long.
+	// From the back cover (READ AGAIN) the magazine stays where it is while
+	// the pages turn and only then slides to the cover; from an open spread
+	// it zooms out straight away.
+	let holdView = $state(null);
+	let holdTimer;
 	function closeAll() {
-		if (page === 0) return;
+		if (page === 0 || drag) return;
 		const from = page;
+		const gap = Math.min(120, 720 / from);
+		const ms = TURN_MS * 0.85;
+		if (from === last) holdView = from;
 		page = 0;
-		for (let i = Math.max(0, from - 3); i < from; i++) {
-			moveCorner(i, 'left', leftRest(), rightRest(), {
-				ms: TURN_MS * 0.85,
-				wait: (from - 1 - i) * 120
-			});
+		for (let i = 0; i < from; i++) {
+			moveCorner(i, 'left', leftRest(), rightRest(), { ms, wait: (from - 1 - i) * gap });
 		}
+		clearTimeout(holdTimer);
+		holdTimer = setTimeout(() => (holdView = null), ms + (from - 1) * gap);
 	}
+	onMount(() => () => clearTimeout(holdTimer));
 
 	// Back from the first spread closes the magazine instead of a plain turn
 	const back = () => (page === 1 ? closeAll() : go(-1));
@@ -261,33 +271,53 @@
 		};
 	}
 
+	// While a corner is held, moves and the release are followed on the whole
+	// window, so the drag keeps working when the pointer leaves the corner, the
+	// magazine or even the browser. Anything that interrupts it (the browser
+	// taking the pointer, the window losing focus) ends it the same way as
+	// letting go, so a page is never left hanging halfway.
+	let dragging = $state(false);
+	const dragEvents = [
+		['pointermove', onCornerMove],
+		['pointerup', onCornerUp],
+		['pointercancel', onCornerUp],
+		['blur', onCornerUp]
+	];
+
 	function onCornerDown(event, dir) {
-		if (!usable || (dir > 0 ? page >= last : page <= 0)) return;
+		if (drag || !usable || (dir > 0 ? page >= last : page <= 0)) return;
 		event.preventDefault();
-		// Keep getting the moves when the pointer leaves the small corner
-		try {
-			event.currentTarget.setPointerCapture(event.pointerId);
-		} catch {
-			// Capture can be refused for unusual pointers; the drag still works on the corner
-		}
 		resetTilt();
 		const i = dir > 0 ? page : page - 1;
-		drag = { i, dir, side: dir > 0 ? 'right' : 'left', start: toPage(event), moved: false };
+		drag = {
+			i,
+			dir,
+			side: dir > 0 ? 'right' : 'left',
+			start: toPage(event),
+			pointer: event.pointerId,
+			moved: false
+		};
+		dragging = true;
 		tokens[i] = (tokens[i] ?? 0) + 1; // stop any movement of this leaf
+		for (const [type, handler] of dragEvents) addEventListener(type, handler);
 	}
 
 	function onCornerMove(event) {
-		if (!drag) return;
+		if (!drag || event.pointerId !== drag.pointer) return;
 		const p = toPage(event);
 		if (Math.hypot(p.x - drag.start.x, p.y - drag.start.y) > 6) drag.moved = true;
 		if (!drag.moved) return;
 		moving[drag.i] = { ...clampCorner(p.x, p.y, W, pageH), side: drag.side };
 	}
 
-	function onCornerUp() {
-		if (!drag) return;
+	function onCornerUp(event) {
+		if (!drag || (event?.pointerId !== undefined && event.pointerId !== drag.pointer)) return;
+		for (const [type, handler] of dragEvents) removeEventListener(type, handler);
 		const { i, dir, side, moved } = drag;
 		drag = null;
+		dragging = false;
+		// The release can also land as a click on a page underneath: ignore that
+		swipedAt = Date.now();
 		if (!moved || !moving[i]) {
 			dir > 0 ? go(1) : back();
 			return;
@@ -304,6 +334,11 @@
 			moveCorner(i, side, from, rest, { ms: 450 });
 		}
 	}
+
+	// Leaving the page while holding a corner also lets go
+	onMount(() => () => {
+		for (const [type, handler] of dragEvents) removeEventListener(type, handler);
+	});
 
 	// Hovering a corner lifts its fold a little further (desktop)
 	function liftFold(spring, up) {
@@ -348,7 +383,10 @@
 	// Moving leaves on top, then turned leaves under each other in order, and
 	// waiting ones in reverse
 	function zIndex(i) {
-		if (moving[i]) return 40 + (moving[i].side === 'left' ? leaves.length - i : i);
+		// A moving leaf stacks by the side its corner is on: still on the left it
+		// lies like a turned page (higher ones on top), past the spine like a
+		// waiting page (lower ones on top). Always above the still pages.
+		if (moving[i]) return 40 + (moving[i].x < 0 ? i : leaves.length - i);
 		return i < page ? i + 1 : leaves.length - i + 10;
 	}
 
@@ -591,27 +629,21 @@
 			     Keyboard users have the page buttons above, so these skip the tab order. -->
 			<button
 				class="corner corner-left"
-				class:show={usable && isOpen && !busy}
+				class:show={usable && isOpen && (!busy || dragging)}
 				type="button"
 				aria-label="Pull the page back"
 				tabindex="-1"
 				onpointerdown={(event) => onCornerDown(event, -1)}
-				onpointermove={onCornerMove}
-				onpointerup={onCornerUp}
-				onpointercancel={onCornerUp}
 				onpointerenter={() => liftFold(foldLeft, true)}
 				onpointerleave={() => liftFold(foldLeft, false)}
 			></button>
 			<button
 				class="corner corner-right"
-				class:show={usable && page < last && !busy}
+				class:show={usable && page < last && (!busy || dragging)}
 				type="button"
 				aria-label="Pull the page over"
 				tabindex="-1"
 				onpointerdown={(event) => onCornerDown(event, 1)}
-				onpointermove={onCornerMove}
-				onpointerup={onCornerUp}
-				onpointercancel={onCornerUp}
 				onpointerenter={() => liftFold(foldRight, true)}
 				onpointerleave={() => liftFold(foldRight, false)}
 			></button>
