@@ -1,6 +1,6 @@
 <!--
   Concrete wall behind the Portfolio magazine: grey base, big soft stains,
-  faded old tags, a fine grain, a thin metal strip and a dark vignette.
+  a fine grain, a thin metal strip and a dark vignette.
   It fades in and settles from a slight zoom once `phase` reaches 1.
   `dim` darkens it while the magazine is open (used in the next step).
 -->
@@ -27,22 +27,8 @@
 				values="0 0 0 0 0.3  0 0 0 0 0.3  0 0 0 0 0.29  0 0 0 0.24 -0.04"
 			/>
 		</filter>
-		<!-- Blur that makes the old tags look washed out -->
-		<filter id="wall-old">
-			<feGaussianBlur stdDeviation="1.6" />
-		</filter>
 
 		<rect width="100%" height="100%" filter="url(#wall-stain)" />
-
-		<!-- Faded old tags left on the wall -->
-		<g filter="url(#wall-old)" fill="none" stroke-linecap="round" stroke-linejoin="round">
-			<polyline points="40,120 70,60 95,130 120,70 150,140 175,80" stroke="rgba(255,255,255,.45)" stroke-width="9" />
-			<polyline points="60,170 220,150" stroke="rgba(255,255,255,.4)" stroke-width="6" />
-			<polyline points="20,620 60,560 90,640 130,570 170,650 200,590 260,600" stroke="rgba(0,0,0,.09)" stroke-width="12" />
-			<polyline points="1180,90 1230,40 1260,120 1300,50 1340,130" stroke="rgba(0,0,0,.08)" stroke-width="10" />
-			<polyline points="1100,760 1180,700 1220,790 1300,720 1380,800" stroke="rgba(255,255,255,.4)" stroke-width="8" />
-			<polyline points="300,830 340,780 380,840 430,790" stroke="rgba(180,30,40,.12)" stroke-width="10" />
-		</g>
 
 		<rect width="100%" height="100%" filter="url(#wall-grain)" />
 	</svg>
