@@ -21,6 +21,22 @@
     src: url("../fonts/Telegraf-Regular.woff2") format("woff2");
     font-display: swap;
   }
+
+  /* Portfolio title: MAMBA. Variable font, so one file covers weight 800.
+     SIL Open Font License, see fonts/Unbounded-OFL.txt */
+  @font-face {
+    font-family: "Unbounded";
+    src: url("../fonts/Unbounded-Variable.woff2") format("woff2");
+    font-weight: 200 900;
+    font-display: swap;
+  }
+
+  /* Portfolio title: PORTFOLIO. SIL Open Font License */
+  @font-face {
+    font-family: "Rubik Wet Paint";
+    src: url("../fonts/RubikWetPaint-Regular.woff2") format("woff2");
+    font-display: swap;
+  }
   
   
   :root {
@@ -53,6 +69,8 @@
     --font-display:  "Pointer", "Arial Black", sans-serif;       
     --font-graffiti: "Vtks Absurdo", "Permanent Marker", cursive; 
     --font-body:     "Telegraf", "Helvetica Neue", Arial, sans-serif;
+    --font-unbounded: "Unbounded", "Arial Black", sans-serif;      /* Portfolio title MAMBA */
+    --font-wet-paint: "Rubik Wet Paint", "Vtks Absurdo", cursive;  /* Portfolio title PORTFOLIO */
   
     /* Font sizes (Figma px → rem, 16px = 1rem) */
     --text-body: 1rem;                        /* 16px  body, stats */
