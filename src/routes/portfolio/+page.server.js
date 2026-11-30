@@ -1,7 +1,7 @@
-// Portfolio: the magazine spreads for the slider.
+// Portfolio: loads the newest published magazine issue and its pages (with
+// public image URLs) on the server, so the Supabase client stays out of the browser.
+// The page gets them as data.issue and data.pages.
 
-import { getPortfolioSpreads } from '#lib/api.js';
+import { loadMagazine } from '#lib/api.js';
 
-export async function load() {
-	return { spreads: await getPortfolioSpreads() };
-}
+export const load = () => loadMagazine();

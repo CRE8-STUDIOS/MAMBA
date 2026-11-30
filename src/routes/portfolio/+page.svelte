@@ -1,7 +1,7 @@
 <!--
   Portfolio page.
-  Slider of magazine spreads with prev/next arrows and a caption + small red
-  note under each spread. Content: portfolio_spreads table, ordered by sort_order.
+  A magazine you flip through. data.issue has the cover text (masthead, issue
+  and season labels) and data.pages the photos in order, from +page.server.js.
 -->
 
 <h1>Portfolio</h1>
