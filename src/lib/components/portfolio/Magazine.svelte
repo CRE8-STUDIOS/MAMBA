@@ -214,9 +214,7 @@
 	// One page forward (1) or back (-1). The corner starts from wherever it is
 	// (the resting fold, or a drag) so there is no jump.
 	function go(dir) {
-		if (!usable || drag) return;
-		clearTimeout(glideTimer);
-		glide = 0;
+		if (!usable || drag || flipping) return;
 		if (dir > 0 && page < last) {
 			const i = page;
 			const from = cornerOf(i) ?? rightRest();
@@ -236,36 +234,64 @@
 	// From the back cover (READ AGAIN) the magazine stays where it is while
 	// the pages turn and only then slides to the cover; from an open spread
 	// it zooms out straight away.
-	// Close the magazine: every turned leaf turns back, the top one first and
-	// the cover last, so the cover lands on top.
-	// leaf (READ AGAIN): the same page turn as reading, just backwards and
-	// slower, one page after another so you see each one go by. Meanwhile the
-	// magazine moves along evenly over exactly the same time, from the back
-	// cover in the middle to the front cover in the middle, so what you see
-	// always stays centred. Otherwise (the X or Escape) it is quick.
-	let glide = $state(0);
-	let glideTimer;
-	onMount(() => () => clearTimeout(glideTimer));
-	function closeAll({ leaf = false } = {}) {
+	// Close the magazine (the X or Escape): every turned leaf turns back
+	// quickly, the top one first and the cover last, so the cover lands on top
+	function closeAll() {
 		if (page === 0 || drag) return;
 		const from = page;
-		const ms = leaf ? TURN_MS * 1.4 : TURN_MS * 0.85;
-		const gap = leaf ? Math.min(Math.max(5000 / from, 450), 800) : Math.min(120, 720 / from);
-		const total = ms + (from - 1) * gap;
-		clearTimeout(glideTimer);
-		glide = leaf ? total : 0;
-		if (leaf) glideTimer = setTimeout(() => (glide = 0), total + 50);
+		const ms = TURN_MS * 0.85;
+		const gap = Math.min(120, 720 / from);
 		page = 0;
 		for (let i = 0; i < from; i++) {
 			moveCorner(i, 'left', leftRest(), rightRest(), { ms, wait: (from - 1 - i) * gap });
 		}
 	}
 
-	// Back from the first spread closes the magazine instead of a plain turn
-	const back = () => (page === 1 ? closeAll() : go(-1));
+	// READ AGAIN: the closed magazine turns over in place, like turning it over
+	// in your hands, back cover to front cover. It spins around the middle of
+	// the cover, so it never leaves the centre. Halfway, when it is edge on and
+	// shows nothing, the pages are put back to the start in one go.
+	let flip = $state(0); // degrees the magazine is turned
+	let snap = $state(false); // jump the magazine's position without sliding
+	let flipping = $state(false);
 
-	// LOOK INSIDE opens, READ AGAIN on the back cover closes back to the cover
-	const onCta = () => (page === last ? closeAll({ leaf: true }) : go(1));
+	function turnOver() {
+		if (flipping || drag || busy) return;
+		flipping = true;
+		resetTilt();
+		const half = reducedMotion ? 0 : 450;
+		const start = performance.now();
+		let swapped = false;
+
+		const step = (now) => {
+			if (!alive) return;
+			const t = half ? Math.min((now - start) / (half * 2), 1) : 1;
+			if (t < 0.5) {
+				// First half: speeding up as it goes edge on
+				const e = t * 2;
+				flip = 90 * e * e;
+			} else {
+				if (!swapped) {
+					swapped = true;
+					// Edge on: back to the front cover without the usual slide
+					snap = true;
+					page = 0;
+					requestAnimationFrame(() => requestAnimationFrame(() => (snap = false)));
+				}
+				// Second half: slowing down as the front cover lands
+				const e = (t - 0.5) * 2;
+				flip = -90 * (1 - e) * (1 - e);
+			}
+			if (t < 1) requestAnimationFrame(step);
+			else {
+				flip = 0;
+				flipping = false;
+			}
+		};
+		requestAnimationFrame(step);
+	}
+
+	const onCta = () => (page === last ? turnOver() : go(1));
 
 	/* Pulling a corner */
 
@@ -525,7 +551,7 @@
 			style:width="{bookW}px"
 			style:height="{pageH}px"
 			style:transform={bookTransform}
-			style:transition={glide ? `transform ${glide}ms linear, opacity 0.6s` : null}
+			style:transition={snap ? 'none' : null}
 			ontouchstart={onTouchStart}
 			ontouchend={onTouchEnd}
 			onpointermove={onPointerMove}
@@ -535,7 +561,8 @@
 			<div
 				class="tilt"
 				class:tilting={tilt.on}
-				style:transform="perspective(1800px) rotateX({tilt.x}deg) rotateY({tilt.y}deg)"
+				class:flipping
+				style:transform="perspective(1800px) rotateX({tilt.x}deg) rotateY({tilt.y + flip}deg)"
 				style:transform-origin="{coverLeft + W / 2}px 50%"
 			>
 				<!-- Drop shadow under the closed cover or back cover -->
@@ -634,6 +661,14 @@
 					</div>
 				{/each}
 
+				<!-- Darkening while the magazine turns over, strongest edge on -->
+				<div
+					class="flip-shade"
+					style:left="{coverLeft}px"
+					style:width="{W}px"
+					style:opacity={(Math.abs(flip) / 90) * 0.45}
+				></div>
+
 				<!-- Glare over the cover, a soft light spot that follows the tilt -->
 				<div
 					bind:this={coverArea}
@@ -697,7 +732,7 @@
 		<button
 			class="cta"
 			class:corner-spot={!buttonUnder}
-			class:show={usable && !isOpen && !busy}
+			class:show={usable && !isOpen && !busy && !flipping}
 			style:top={buttonUnder ? `${coverBottom + 18}px` : null}
 			type="button"
 			tabindex={usable && !isOpen ? 0 : -1}
@@ -761,6 +796,21 @@
 
 	.tilt.tilting {
 		transition: transform 0.15s ease-out;
+	}
+
+	/* Turning over is moved frame by frame from the script */
+	.tilt.flipping {
+		transition: none;
+	}
+
+	/* Shade over the cover while it turns over */
+	.flip-shade {
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		z-index: 72;
+		background: #000;
+		pointer-events: none;
 	}
 
 	.cover-shadow {
