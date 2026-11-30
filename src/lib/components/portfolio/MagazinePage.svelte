@@ -11,14 +11,18 @@
 
 	const isCover = $derived(page?.position === 1);
 
-	// A photo that is still loading is hidden and fades in once it is there, so
-	// a slow connection shows a calm dark page instead of a photo drawing in
-	// line by line. Photos already loaded (most of them, after the first time)
-	// show straight away, so folds never flash.
+	// A photo that is really slow is hidden and fades in once it is there, so a
+	// slow connection shows a calm dark page instead of a photo drawing in line
+	// by line. Anything ready within a moment (nearly always, since the
+	// magazine loads its photos ahead) shows straight away, so turns never flash.
 	let img = $state();
 	let pending = $state(false);
 	$effect(() => {
-		if (img && !img.complete) pending = true;
+		if (!img || img.complete) return;
+		const timer = setTimeout(() => {
+			if (!img.complete) pending = true;
+		}, 150);
+		return () => clearTimeout(timer);
 	});
 
 	// Credits sit on the outer edge: right on right hand (odd) pages, left on
@@ -60,7 +64,9 @@
 <div class="page" class:blank={!page} style:height="{height}px">
 	{#if page}
 		<!-- focus_x / focus_y pick the part of the photo that stays in view when cropped -->
-		<!-- The cover loads first and eagerly; other pages load when near.
+		<!-- The cover loads first; the other pages load right after at low
+		     priority (not lazily: pages out of sight are hidden, and hidden lazy
+		     photos would only start loading when their page turns).
 		     Decoding off the main thread keeps page turns smooth. -->
 		<img
 			src={page.src}
@@ -68,8 +74,8 @@
 			bind:this={img}
 			class:pending
 			style:object-position="{page.focus_x}% {page.focus_y}%"
-			loading={isCover ? 'eager' : 'lazy'}
-			fetchpriority={isCover ? 'high' : 'auto'}
+			loading="eager"
+			fetchpriority={isCover ? 'high' : 'low'}
 			decoding="async"
 			draggable="false"
 			onload={() => (pending = false)}

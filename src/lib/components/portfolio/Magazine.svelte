@@ -215,6 +215,8 @@
 	// (the resting fold, or a drag) so there is no jump.
 	function go(dir) {
 		if (!usable || drag) return;
+		clearTimeout(holdTimer);
+		holdView = null;
 		if (dir > 0 && page < last) {
 			const i = page;
 			const from = cornerOf(i) ?? rightRest();
@@ -234,17 +236,21 @@
 	// From the back cover (READ AGAIN) the magazine stays where it is while
 	// the pages turn and only then slides to the cover; from an open spread
 	// it zooms out straight away.
+	// READ AGAIN (leaf): the magazine stays still while the pages turn back,
+	// one at a time and slowly enough to see each one go by. Once the cover has
+	// landed it glides back to the middle. Closing with the X or Escape stays
+	// quick and zooms out to the cover.
 	let holdView = $state(null);
 	let holdTimer;
-	// leaf: READ AGAIN flips back one page at a time so you see each one go
-	// by (each starts when the one before is about halfway). Closing with the
-	// X or Escape stays quick.
+	onMount(() => () => clearTimeout(holdTimer));
 	function closeAll({ leaf = false } = {}) {
 		if (page === 0 || drag) return;
 		const from = page;
-		const ms = leaf ? TURN_MS * 0.8 : TURN_MS * 0.85;
-		const gap = leaf ? Math.min(Math.max(3000 / from, 250), 420) : Math.min(120, 720 / from);
-		if (from === last) holdView = from;
+		const ms = leaf ? TURN_MS * 1.2 : TURN_MS * 0.85;
+		const gap = leaf ? Math.min(Math.max(4500 / from, 350), 650) : Math.min(120, 720 / from);
+		holdView = leaf ? from : null;
+		clearTimeout(holdTimer);
+		if (leaf) holdTimer = setTimeout(() => (holdView = null), ms + (from - 1) * gap + 150);
 		page = 0;
 		for (let i = 0; i < from; i++) {
 			// READ AGAIN pages stay stiff: the fold stays upright, no curl
@@ -254,10 +260,7 @@
 				arc: leaf ? 0 : 0.06
 			});
 		}
-		clearTimeout(holdTimer);
-		holdTimer = setTimeout(() => (holdView = null), ms + (from - 1) * gap);
 	}
-	onMount(() => () => clearTimeout(holdTimer));
 
 	// Back from the first spread closes the magazine instead of a plain turn
 	const back = () => (page === 1 ? closeAll() : go(-1));
@@ -335,6 +338,7 @@
 		const from = { x: moving[i].x, y: moving[i].y };
 		const done = dir > 0 ? from.x < W * 0.5 : from.x > -W * 0.5;
 		if (done) {
+			holdView = null;
 			page += dir;
 			moveCorner(i, side, from, dir > 0 ? leftRest() : rightRest(), { ms: TURN_MS * 0.7 });
 		} else {
@@ -373,21 +377,41 @@
 		return i >= page - 2 && i <= page + 1;
 	}
 
-	// Slow connections: warm up the photos of the next pages (and the one
-	// before) while you look at this one, so a turn never shows an empty page.
-	// Each photo is only asked for once.
-	const warmed = new Set();
-	$effect(() => {
-		const near = [page - 1, page, page + 1, page + 2];
-		for (const i of near) {
-			for (const p of [leaves[i]?.front, leaves[i]?.back]) {
-				if (!p?.src || warmed.has(p.src)) continue;
-				warmed.add(p.src);
-				const img = new Image();
-				img.decoding = 'async';
-				img.src = p.src;
-			}
+	// Slow connections: every photo of the magazine is fetched and decoded in
+	// the background once the cover is in, the pages next to the current one
+	// first and then the rest, one at a time so they never fight the cover for
+	// bandwidth. Decoded photos are kept, so a page that turns (even quickly,
+	// as with READ AGAIN) is always ready and never shows up blank.
+	const warmed = new Map();
+	let warming = false;
+
+	function warmOrder() {
+		const order = [page, page + 1, page - 1, page + 2];
+		for (let i = 0; i < leaves.length; i++) order.push(i);
+		return order.flatMap((i) => [leaves[i]?.front?.src, leaves[i]?.back?.src]).filter(Boolean);
+	}
+
+	async function warmAll() {
+		if (warming) return;
+		warming = true;
+		for (const src of warmOrder()) {
+			if (!alive) break;
+			if (warmed.has(src)) continue;
+			const img = new Image();
+			img.decoding = 'async';
+			img.src = src;
+			warmed.set(src, img);
+			await img.decode().catch(() => {});
 		}
+		warming = false;
+	}
+
+	// Start when the magazine has arrived (the cover is loaded by then), and
+	// again after a turn so newly near pages move to the front of the queue
+	$effect(() => {
+		if (!arrived) return;
+		void page;
+		warmAll();
 	});
 
 	// Moving leaves on top, then turned leaves under each other in order, and
