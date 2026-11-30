@@ -30,6 +30,8 @@
 	let turning = $state(null);
 	let closing = $state(false);
 	let from = $state(0);
+	// Which way the turning leaf goes, so it bends and shades the right way
+	let direction = $state('forward');
 
 	const spread = $derived(w >= 900 && w > h);
 
@@ -69,15 +71,17 @@
 	const fit = $derived.by(() => {
 		if (spread) {
 			if (isOpen) return { s: Math.min((w - 32) / 1040, (h - 32) / 700), tx: 0, ty: 0 };
-			const s = Math.min((h * 0.66) / 700, (w * 0.36) / 520);
+			// Cover up to 78% of the screen height (and 45% of the width),
+			// sitting just under the title
+			const s = Math.min((h * 0.78) / 700, (w * 0.45) / 520);
 			// Only one half is visible when closed, so shift it to the middle
-			return { s, tx: page === 0 ? -260 * s : 260 * s, ty: h * 0.06 };
+			return { s, tx: page === 0 ? -260 * s : 260 * s, ty: h * 0.05 };
 		}
 		if (isOpen) return { s: w / 520, tx: 0, ty: 0 };
-		// Closed on narrow screens the cover sits low, under the top of the graffiti
-		const coverTop = (w < 600 ? 74 : 110) + w * 0.68 * 0.72;
-		const s = Math.min((h - 84 - coverTop) / pageH, (w * 0.74) / 520);
-		return { s, tx: 0, ty: coverTop + (pageH * s) / 2 - h / 2 };
+		// Closed on narrow screens the cover sits in the middle of the screen,
+		// leaving room for the title above and the button below
+		const s = Math.min((h - 180) / pageH, (w * 0.74) / 520);
+		return { s, tx: 0, ty: 0 };
 	});
 
 	// Before arriving it waits below the screen, a little rotated
@@ -121,9 +125,11 @@
 		if (dir > 0 && page < last) {
 			turning = page;
 			page += 1;
+			direction = 'forward';
 		} else if (dir < 0 && page > 0) {
 			page -= 1;
 			turning = page;
+			direction = 'back';
 		} else return;
 		closing = false;
 		settle(SPEED * 1000);
@@ -138,6 +144,34 @@
 		page = 0;
 		settle(SPEED * 1000 + from * 120);
 	}
+
+	// Hover tilt: while closed, the cover leans toward the mouse and a glare
+	// follows it, like holding a glossy magazine. Mouse only, not touch.
+	let tilt = $state({ x: 0, y: 0, gx: 50, gy: 50, on: false });
+	let coverArea = $state();
+	const tiltable = $derived(usable && !isOpen && turning === null && !closing);
+
+	function onPointerMove(event) {
+		if (event.pointerType !== 'mouse' || !tiltable) return;
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		const rect = coverArea.getBoundingClientRect();
+		const nx = Math.min(Math.max((event.clientX - rect.left) / rect.width, 0), 1);
+		const ny = Math.min(Math.max((event.clientY - rect.top) / rect.height, 0), 1);
+		tilt = { x: (0.5 - ny) * 14, y: (nx - 0.5) * 14, gx: nx * 100, gy: ny * 100, on: true };
+	}
+
+	function resetTilt() {
+		tilt = { x: 0, y: 0, gx: 50, gy: 50, on: false };
+	}
+
+	// Opening or turning straightens the magazine again
+	$effect(() => {
+		if (!tiltable) resetTilt();
+	});
+
+	// The visible cover: right half when closed on the front, left half on the
+	// back cover, the whole book in single layout. The tilt pivots on its centre.
+	const coverLeft = $derived(spread ? (page === 0 ? 520 : 0) : 0);
 
 	// Back from the first spread closes the magazine instead of a plain turn
 	const back = () => (page === 1 ? closeAll() : go(-1));
@@ -184,9 +218,28 @@
 
 	// While closing, the leaves turned last go first, 120ms apart
 	const delay = (i) => (closing ? Math.max(0, (from - 1 - i) * 0.12) : 0);
+
+	// How a leaf is moving right now: 'forward', 'back' or '' (still).
+	// Closing turns every turned leaf back.
+	function motion(i) {
+		if (closing && i < from) return 'back';
+		return turning === i ? direction : '';
+	}
 </script>
 
 <svelte:window onkeydown={onKeydown} />
+
+<!-- Shadow a turning page throws on the page under it. side: which page is
+     underneath ('right' as the page lifts off it, 'left' as it lands on it).
+     move: how the neighbouring leaf moves; turning back plays it in reverse. -->
+{#snippet cast(side, move, wait)}
+	<div
+		class="cast cast-{side}"
+		class:moving={move !== ''}
+		class:reverse={move === 'back'}
+		style:--cast-delay="{wait}s"
+	></div>
+{/snippet}
 
 {#if pages.length}
 	<div class="magazine" bind:this={root} style:--speed="{SPEED}s" style:--ease={EASE}>
@@ -203,45 +256,78 @@
 			style:transform={bookTransform}
 			ontouchstart={onTouchStart}
 			ontouchend={onTouchEnd}
+			onpointermove={onPointerMove}
+			onpointerleave={resetTilt}
 		>
-			{#each leaves as leaf, i (i)}
-				{@const turned = i < page}
-				{#if spread}
-					<!-- A leaf turns around its left edge (the spine), front page on one side, back page on the other -->
-					<div
-						class="leaf"
-						style:z-index={zIndex(i)}
-						style:transition-delay="{delay(i)}s"
-						style:transform="rotateY({turned ? -180 : 0}deg)"
-					>
-						<div class="face" class:shadow={i === 0}>
+			<!-- Tilt layer: leans with the mouse while closed -->
+			<div
+				class="tilt"
+				class:tilting={tilt.on}
+				style:transform="rotateX({tilt.x}deg) rotateY({tilt.y}deg)"
+				style:transform-origin="{coverLeft + 260}px 50%"
+			>
+				{#each leaves as leaf, i (i)}
+					{@const turned = i < page}
+					{#if spread}
+						<!-- A leaf turns around its left edge (the spine), front page on one side, back page on the other -->
+						<div
+							class="leaf"
+							class:turn-forward={motion(i) === 'forward'}
+							class:turn-back={motion(i) === 'back'}
+							style:z-index={zIndex(i)}
+							style:--delay="{delay(i)}s"
+							style:transform="rotateY({turned ? -180 : 0}deg)"
+						>
+							<div class="face" class:shadow={i === 0}>
+								<MagazinePage page={leaf.front} {issue} height={pageH} />
+								<div class="fold fold-front"></div>
+								{@render cast('right', motion(i - 1), delay(i - 1))}
+								<div class="shade shade-front"></div>
+								<div class="shine" class:on={turning === i}></div>
+							</div>
+							<div class="face back" class:shadow={i === leaves.length - 1}>
+								<MagazinePage page={leaf.back} {issue} height={pageH} />
+								<div class="fold fold-back"></div>
+								{@render cast('left', motion(i + 1), delay(i + 1))}
+								<div class="shade shade-back"></div>
+							</div>
+						</div>
+					{:else}
+						<!-- Single: a turned page swings away and fades out -->
+						<div
+							class="leaf face single"
+							class:turn-forward={motion(i) === 'forward'}
+							class:turn-back={motion(i) === 'back'}
+							style:z-index={zIndex(i)}
+							style:--delay="{delay(i)}s"
+							style:transform="rotateY({turned ? -170 : 0}deg)"
+							style:opacity={turned ? 0 : 1}
+						>
 							<MagazinePage page={leaf.front} {issue} height={pageH} />
-							<div class="fold fold-front"></div>
+							{@render cast('right', motion(i - 1), delay(i - 1))}
+							<div class="shade shade-front"></div>
 							<div class="shine" class:on={turning === i}></div>
 						</div>
-						<div class="face back" class:shadow={i === leaves.length - 1}>
-							<MagazinePage page={leaf.back} {issue} height={pageH} />
-							<div class="fold fold-back"></div>
-						</div>
-					</div>
-				{:else}
-					<!-- Single: a turned page swings away and fades out -->
-					<div
-						class="leaf face single"
-						style:z-index={zIndex(i)}
-						style:transition-delay="{delay(i)}s"
-						style:transform="rotateY({turned ? -170 : 0}deg)"
-						style:opacity={turned ? 0 : 1}
-					>
-						<MagazinePage page={leaf.front} {issue} height={pageH} />
-						<div class="shine" class:on={turning === i}></div>
-					</div>
-				{/if}
-			{/each}
+					{/if}
+				{/each}
 
-			<!-- Folded page corners: bottom left goes back, bottom right goes forward -->
+				<!-- Glare over the cover, a soft light spot that follows the mouse -->
+				<div
+					bind:this={coverArea}
+					class="glare"
+					class:on={tilt.on}
+					style:left="{coverLeft}px"
+					style:width="520px"
+					style:--gx="{tilt.gx}%"
+					style:--gy="{tilt.gy}%"
+				></div>
+			</div>
+
+			<!-- Invisible click areas over the pages: the left page goes back, the
+			     right page (or the closed cover) goes forward. Real buttons, so
+			     they work with the keyboard and screen readers too. -->
 			<button
-				class="curl curl-left"
+				class="hit hit-left"
 				class:show={usable && isOpen}
 				type="button"
 				aria-label="Previous page"
@@ -249,7 +335,7 @@
 				onclick={unlessSwiped(back)}
 			></button>
 			<button
-				class="curl curl-right"
+				class="hit hit-right"
 				class:show={usable && page < last}
 				type="button"
 				aria-label={page === 0 ? 'Open the magazine' : 'Next page'}
@@ -288,7 +374,7 @@
 
 <style>
 	/* Covers the screen; perspective gives the page turns their depth.
-	   Only the magazine and buttons catch clicks, not the empty space. */
+	   Only the magazine catches clicks, not the empty space. */
 	.magazine {
 		position: absolute;
 		inset: 0;
@@ -297,7 +383,7 @@
 		pointer-events: none;
 	}
 
-	.magazine button,
+	/* Buttons switch their own clicks on with .show, so hidden ones never catch a click */
 	.book {
 		pointer-events: auto;
 	}
@@ -331,6 +417,40 @@
 		box-shadow: 0 24px 60px rgb(0 0 0 / 0.45);
 	}
 
+	/* Holds the leaves; leans toward the mouse quickly, settles back slowly */
+	.tilt {
+		position: absolute;
+		inset: 0;
+		transform-style: preserve-3d;
+		transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+
+	.tilt.tilting {
+		transition: transform 0.15s ease-out;
+	}
+
+	/* Light spot on the cover; sits just above the pages */
+	.glare {
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		pointer-events: none;
+		transform: translateZ(2px);
+		background: radial-gradient(
+			circle at var(--gx) var(--gy),
+			rgb(255 255 255 / 0.35) 0%,
+			rgb(255 255 255 / 0.08) 35%,
+			rgb(255 255 255 / 0) 65%
+		);
+		mix-blend-mode: soft-light;
+		opacity: 0;
+		transition: opacity 0.4s;
+	}
+
+	.glare.on {
+		opacity: 1;
+	}
+
 	/* Spread leaf: the right half of the book, turning around its left edge */
 	.leaf {
 		position: absolute;
@@ -340,7 +460,36 @@
 		height: 100%;
 		transform-style: preserve-3d;
 		transform-origin: left center;
-		transition: transform var(--speed) var(--ease);
+	}
+
+	/* A page turn: the leaf lifts off the paper, tips a little and bends
+	   (skew) on the way over, like a real sheet. Turning back plays it in
+	   reverse. The end matches the still position, so nothing jumps after. */
+	.leaf.turn-forward,
+	.leaf.turn-back {
+		animation: leaf-turn var(--speed) var(--ease) var(--delay, 0s) both;
+	}
+
+	.leaf.turn-back {
+		animation-direction: reverse;
+	}
+
+	@keyframes leaf-turn {
+		0% {
+			transform: rotateY(0deg);
+		}
+		30% {
+			transform: rotateY(-40deg) translateZ(14px) rotateZ(-1.2deg) skewY(-2deg);
+		}
+		50% {
+			transform: rotateY(-90deg) translateZ(24px) rotateZ(-1.8deg) skewY(-3.5deg);
+		}
+		75% {
+			transform: rotateY(-148deg) translateZ(10px) rotateZ(-0.6deg) skewY(-1.5deg);
+		}
+		100% {
+			transform: rotateY(-180deg);
+		}
 	}
 
 	/* A page side; the side facing away is hidden */
@@ -362,12 +511,82 @@
 		box-shadow: 0 24px 60px rgb(0 0 0 / 0.4);
 	}
 
-	/* Single leaf: the whole book, fades while it swings away */
+	/* Single leaf: the whole book. It swings away with the same lift and
+	   bend, and fades at the end since there is no page behind to land on. */
 	.leaf.single {
 		left: 0;
-		transition:
-			transform var(--speed) var(--ease),
-			opacity var(--speed);
+	}
+
+	.leaf.single.turn-forward,
+	.leaf.single.turn-back {
+		animation-name: single-turn;
+	}
+
+	@keyframes single-turn {
+		0% {
+			transform: rotateY(0deg);
+			opacity: 1;
+		}
+		50% {
+			transform: rotateY(-85deg) translateZ(24px) rotateZ(-1.8deg) skewY(-3.5deg);
+			opacity: 1;
+		}
+		100% {
+			transform: rotateY(-170deg);
+			opacity: 0;
+		}
+	}
+
+	/* Shading while a page stands up: darker towards the free edge, strongest
+	   halfway when the page faces sideways. Front darkens going up, back
+	   lightens coming down (reverse when turning back). */
+	.shade {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		opacity: 0;
+	}
+
+	.shade-front {
+		background: linear-gradient(90deg, rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.45));
+	}
+
+	.shade-back {
+		background: linear-gradient(270deg, rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.45));
+	}
+
+	.turn-forward .shade-front,
+	.turn-back .shade-front {
+		animation: shade-up var(--speed) var(--ease) var(--delay, 0s) both;
+	}
+
+	.turn-forward .shade-back,
+	.turn-back .shade-back {
+		animation: shade-down var(--speed) var(--ease) var(--delay, 0s) both;
+	}
+
+	.turn-back .shade {
+		animation-direction: reverse;
+	}
+
+	@keyframes shade-up {
+		0% {
+			opacity: 0;
+		}
+		50%,
+		100% {
+			opacity: 1;
+		}
+	}
+
+	@keyframes shade-down {
+		0%,
+		50% {
+			opacity: 1;
+		}
+		100% {
+			opacity: 0;
+		}
 	}
 
 	/* Light fold shadow along the spine */
@@ -385,70 +604,152 @@
 		background: linear-gradient(270deg, rgb(0 0 0 / 0.15), rgb(0 0 0 / 0) 4%);
 	}
 
-	/* Shine that passes over the page while it turns */
+	/* Light that sweeps across the page while it turns, like a lamp catching
+	   glossy paper as it bends over */
 	.shine {
 		position: absolute;
 		inset: 0;
 		pointer-events: none;
 		background: linear-gradient(
 			105deg,
-			rgb(0 0 0 / 0) 40%,
-			rgb(255 255 255 / 0.08) 60%,
-			rgb(0 0 0 / 0.12) 85%
+			rgb(255 255 255 / 0) 30%,
+			rgb(255 255 255 / 0.16) 45%,
+			rgb(255 255 255 / 0) 55%,
+			rgb(0 0 0 / 0.14) 75%,
+			rgb(0 0 0 / 0) 95%
 		);
+		background-size: 300% 100%;
+		background-position: 100% 0;
 		opacity: 0;
-		transition: opacity calc(var(--speed) / 2);
 	}
 
 	.shine.on {
-		opacity: 1;
+		animation: shine-sweep var(--speed) var(--ease) both;
 	}
 
-	/* Folded page corner: dark triangle (the page behind) and a curled paper
-	   triangle with a soft shadow. It grows a little on hover. */
-	.curl {
-		--size: 60px;
+	@keyframes shine-sweep {
+		0% {
+			opacity: 0;
+			background-position: 100% 0;
+		}
+		25% {
+			opacity: 1;
+		}
+		100% {
+			opacity: 0;
+			background-position: 0% 0;
+		}
+	}
+
+	/* Shadow on the page under a turning page, dark at the spine. On the right
+	   page it shrinks toward the spine as the page lifts away; on the left page
+	   it grows as the page comes down, then the page covers it. */
+	.cast {
 		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		opacity: 0;
+	}
+
+	.cast-right {
+		background: linear-gradient(90deg, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.15) 30%, rgb(0 0 0 / 0) 70%);
+		transform-origin: left center;
+	}
+
+	.cast-left {
+		background: linear-gradient(
+			270deg,
+			rgb(0 0 0 / 0.5),
+			rgb(0 0 0 / 0.15) 30%,
+			rgb(0 0 0 / 0) 70%
+		);
+		transform-origin: right center;
+	}
+
+	.cast.moving {
+		animation: var(--speed) var(--ease) var(--cast-delay, 0s) both;
+	}
+
+	.cast-right.moving {
+		animation-name: cast-lift;
+	}
+
+	.cast-left.moving {
+		animation-name: cast-land;
+	}
+
+	.cast.reverse {
+		animation-direction: reverse;
+	}
+
+	@keyframes cast-lift {
+		0% {
+			opacity: 1;
+			transform: scaleX(1);
+		}
+		60% {
+			opacity: 0.6;
+			transform: scaleX(0.35);
+		}
+		100% {
+			opacity: 0;
+			transform: scaleX(0.1);
+		}
+	}
+
+	@keyframes cast-land {
+		0%,
+		45% {
+			opacity: 0;
+			transform: scaleX(0.1);
+		}
+		85% {
+			opacity: 0.9;
+			transform: scaleX(0.6);
+		}
+		100% {
+			opacity: 0;
+			transform: scaleX(1);
+		}
+	}
+
+	/* Invisible click areas over the pages, lifted above them so they always
+	   get the click. Spread: one per page. Single: left third back, rest forward. */
+	.hit {
+		position: absolute;
+		top: 0;
 		bottom: 0;
 		z-index: 90;
-		width: var(--size);
-		height: var(--size);
 		padding: 0;
 		border: 0;
+		background: none;
 		cursor: pointer;
-		opacity: 0;
+		transform: translateZ(40px);
 		pointer-events: none;
-		transition:
-			opacity 0.4s,
-			transform 0.3s cubic-bezier(0.3, 1.4, 0.5, 1);
 	}
 
-	.spread .curl {
-		--size: 46px;
-	}
-
-	.curl.show {
-		opacity: 1;
+	.hit.show {
 		pointer-events: auto;
 	}
 
-	.curl:hover,
-	.curl:focus-visible {
-		transform: scale(1.2);
-	}
-
-	.curl-right {
-		right: 0;
-		transform-origin: bottom right;
-		background: linear-gradient(315deg, rgb(10 10 10 / 0.88) 0 50%, #f4f1ea 50%, #e2ddd2 72%, #b9b3a7 100%);
-		filter: drop-shadow(-4px -4px 6px rgb(0 0 0 / 0.35));
-	}
-
-	.curl-left {
+	.hit-left {
 		left: 0;
-		transform-origin: bottom left;
-		background: linear-gradient(45deg, rgb(10 10 10 / 0.88) 0 50%, #f4f1ea 50%, #e2ddd2 72%, #b9b3a7 100%);
-		filter: drop-shadow(4px -4px 6px rgb(0 0 0 / 0.35));
+		width: 35%;
+	}
+
+	.hit-right {
+		right: 0;
+		width: 65%;
+	}
+
+	.spread .hit-left,
+	.spread .hit-right {
+		width: 50%;
+	}
+
+	.hit:focus-visible {
+		outline: 2px dashed var(--color-accent);
+		outline-offset: -6px;
 	}
 
 	/* Button in the site style: red graffiti words like the menu and the
@@ -470,14 +771,6 @@
 		opacity: 0;
 		pointer-events: none;
 		transition: opacity 0.5s;
-	}
-
-	/* Wide screens: bottom right corner */
-	.cta.wide {
-		left: auto;
-		right: 48px;
-		bottom: 40px;
-		transform: none;
 	}
 
 	.cta.show {
@@ -529,6 +822,16 @@
 		.leaf,
 		.leaf.single,
 		.shine {
+			transition: none;
+			animation: none !important;
+		}
+
+		.shade,
+		.cast {
+			animation: none !important;
+		}
+
+		.tilt {
 			transition: none;
 		}
 	}
