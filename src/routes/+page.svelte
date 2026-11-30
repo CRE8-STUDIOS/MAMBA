@@ -1,5 +1,5 @@
 <!--
-  Home page: the full-screen hero video with the MAMBA title.
+  Home page: the full-screen hero video.
   Video and poster come from the profile loaded in +layout.server.js.
 -->
 

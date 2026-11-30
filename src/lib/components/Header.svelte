@@ -1,7 +1,8 @@
 <!--
   Site header on every page: MAMBA logo, the scribble menu button and the menu
   card (Digitals, Portfolio, Work). On the home page it floats over the
-  hero in white without the logo; everywhere else it's black in the normal page flow.
+  hero in white with the logo in the top-left corner; everywhere else it's black in the normal page flow.
+  On Portfolio the logo is left out, since that page has its own big title.
 -->
 
 <script>
@@ -25,6 +26,10 @@
 	];
 
 	const isHome = $derived(page.route.id === '/');
+
+	// Portfolio has its own big MAMBA / PORTFOLIO title at the top, so the
+	// small logo is left out there (on phones they would run into each other)
+	const isPortfolio = $derived(page.route.id === '/portfolio');
 
 	// Close the menu after moving to another page, so it isn't still open there.
 	afterNavigate(() => {
@@ -65,9 +70,10 @@
 <svelte:window onkeydown={onKeydown} onclick={onWindowClick} />
 
 <header class:home={isHome}>
-	<!-- No logo on the home page: the big hero title already says MAMBA -->
-	{#if !isHome}
-		<a class="logo font-display" href="/">MAMBA</a>
+	{#if !isPortfolio}
+		<a class="logo font-display" href="/">
+			<span class="logo-word">MAMBA</span>
+		</a>
 	{/if}
 
 	<button
@@ -111,10 +117,17 @@
 <style>
 	/* Pixel offsets below are taken from the Figma frame (1440px); there are no
 	   tokens for them. */
+	/* The row is centred on the menu lines: 85px tall, so its middle is at
+	   42.5px, the same as the middle of the menu button (top 21px + 43px / 2).
+	   No top/bottom padding, so only the row height decides where the middle is.
+	   This keeps the logo level with the menu on every page. */
 	header {
 		position: relative;
 		z-index: 10;
-		padding: 22px 29px;
+		display: flex;
+		align-items: center;
+		min-height: 85px;
+		padding: 0 29px;
 		color: var(--color-text);
 	}
 
@@ -126,8 +139,16 @@
 	}
 
 	.logo {
+		position: relative;
 		font-size: var(--text-logo);
 		line-height: var(--leading-tight);
+	}
+
+	/* Trims the font's empty space above the capitals and below the baseline,
+	   so the box is just the letters and centring it centres what you see */
+	.logo-word {
+		display: block;
+		text-box: trim-both cap alphabetic;
 	}
 
 	/* ---- Spray paint mask, shared by the menu words and the menu icon ----
