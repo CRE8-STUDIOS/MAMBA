@@ -3,7 +3,7 @@
   a corner. The cover (position 1) also gets the masthead, the issue and season
   labels and a small barcode. Sizes are in page pixels: the page is drawn
   520px wide and the magazine scales it to the screen.
-  Without a page (the empty filler page) it is just a dark sheet.
+  Without a page (the empty filler page) it is a plain sheet of paper.
 -->
 
 <script>
@@ -29,7 +29,7 @@
 	];
 </script>
 
-<div class="page" style:height="{height}px">
+<div class="page" class:blank={!page} style:height="{height}px">
 	{#if page}
 		<!-- focus_x / focus_y pick the part of the photo that stays in view when cropped -->
 		<img
@@ -69,6 +69,11 @@
 		width: 520px;
 		overflow: hidden;
 		background: #1a1a1a;
+	}
+
+	/* Empty filler page: blank paper like an unprinted page */
+	.page.blank {
+		background: var(--color-paper);
 	}
 
 	img {
