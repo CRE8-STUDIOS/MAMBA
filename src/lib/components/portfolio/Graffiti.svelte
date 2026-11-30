@@ -3,7 +3,8 @@
   sprays itself on in turn (phase 2), then the drips run down and paint drops
   appear at their ends (phase 4). On wide screens it sits centred behind the
   magazine; on narrow screens it sits higher, above the cover.
-  `dim` fades it back while the magazine is open (used in the next step).
+  The words are tilted a little and the strokes wobble, so it looks hand
+  sprayed instead of neat. `dim` fades it back while the magazine is open.
 -->
 
 <script>
@@ -13,66 +14,119 @@
 	const BLUE = '#7ED3D6';
 	const YELLOW = '#FFF05A';
 
-	// Letter strokes in drawing order: [color, width, path, seconds].
-	// Every stroke has its own filter group (1 MAMBA, 2 PORT, 3 FOLIO).
-	const LETTERS = [
-		[1, RED, 32, 'M160 450 C 165 390 170 330 176 268 C 198 312 220 358 240 400 C 260 352 280 304 300 258 C 304 322 307 386 310 452', 0.4],
-		[1, RED, 32, 'M340 456 C 360 392 380 328 400 264 C 418 328 436 392 455 456 M362 384 C 388 382 414 381 440 379', 0.35],
-		[1, RED, 32, 'M490 452 C 493 390 496 328 500 264 C 520 306 540 348 560 390 C 582 344 604 300 626 254 C 628 320 630 386 632 452', 0.4],
-		[1, RED, 32, 'M670 456 C 671 392 671 326 672 262 C 762 240 772 330 690 352 C 792 350 802 452 672 450', 0.35],
-		[1, RED, 32, 'M790 456 C 806 392 823 328 840 264 C 858 330 876 395 895 460 M806 392 C 830 390 854 389 878 388', 0.35],
-		[1, RED, 16, 'M572 222 C 650 196 730 200 752 236', 0.25],
-		[2, BLUE, 24, 'M150 112 C 230 92 300 94 336 104 M232 300 C 228 230 230 160 232 96 C 330 72 352 190 238 202', 0.35],
-		[2, BLUE, 24, 'M420 122 C 360 120 344 250 404 262 C 470 274 496 140 420 122', 0.3],
-		[2, BLUE, 24, 'M522 282 C 524 224 526 166 528 110 C 612 94 622 190 536 202 C 566 232 596 262 626 292', 0.35],
-		[2, BLUE, 24, 'M560 84 C 650 64 740 52 812 40 M690 56 C 693 136 696 216 700 300', 0.3],
-		[3, YELLOW, 28, 'M330 602 C 335 534 340 464 345 396 C 388 386 430 383 472 380 M342 490 C 376 487 408 485 440 482', 0.3],
-		[3, YELLOW, 28, 'M545 402 C 480 400 470 560 540 576 C 612 586 626 410 545 402', 0.3],
-		[3, YELLOW, 28, 'M660 396 C 661 454 661 512 662 570 C 694 560 726 550 760 540', 0.25],
-		[3, YELLOW, 28, 'M785 396 C 786 452 788 508 790 566', 0.15],
-		[3, YELLOW, 28, 'M882 402 C 820 400 814 560 874 572 C 942 580 952 406 882 402', 0.3]
+	// One entry per word. tilt: degrees around center [x, y]. letters: [width,
+	// path, seconds] in drawing order. drips: [x, y, length, width, seconds]
+	// from a point on the letters (before tilting), each ends in a paint drop.
+	// edge: how rough the spray edge is, wobble: how much the strokes bend.
+	const WORDS = [
+		{
+			color: RED,
+			tilt: -3,
+			center: [530, 360],
+			edge: 22,
+			wobble: 14,
+			letters: [
+				[32, 'M160 450 C 165 390 170 330 176 268 C 198 312 220 358 240 400 C 260 352 280 304 300 258 C 304 322 307 386 310 452', 0.4],
+				[32, 'M340 456 C 360 392 380 328 400 264 C 418 328 436 392 455 456 M362 384 C 388 382 414 381 440 379', 0.35],
+				[32, 'M490 452 C 493 390 496 328 500 264 C 520 306 540 348 560 390 C 582 344 604 300 626 254 C 628 320 630 386 632 452', 0.4],
+				[32, 'M670 456 C 671 392 671 326 672 262 C 762 240 772 330 690 352 C 792 350 802 452 672 450', 0.35],
+				[32, 'M790 456 C 806 392 823 328 840 264 C 858 330 876 395 895 460 M806 392 C 830 390 854 389 878 388', 0.35],
+				[16, 'M572 222 C 650 196 730 200 752 236', 0.25]
+			],
+			drips: [
+				[160, 452, 76, 11, 1.0],
+				[310, 452, 46, 9, 0.8],
+				[455, 456, 84, 11, 1.3],
+				[632, 452, 60, 9, 1.0],
+				[895, 460, 60, 11, 1.1]
+			]
+		},
+		{
+			color: BLUE,
+			tilt: 5,
+			center: [480, 180],
+			edge: 26,
+			wobble: 18,
+			letters: [
+				[24, 'M150 112 C 230 92 300 94 336 104 M232 300 C 228 230 230 160 232 96 C 330 72 352 190 238 202', 0.35],
+				[24, 'M420 122 C 360 120 344 250 404 262 C 470 274 496 140 420 122', 0.3],
+				[24, 'M522 282 C 524 224 526 166 528 110 C 612 94 622 190 536 202 C 566 232 596 262 626 292', 0.35],
+				[24, 'M560 84 C 650 64 740 52 812 40 M690 56 C 693 136 696 216 700 300', 0.3]
+			],
+			// Extra drips so PORT runs more than the other words
+			drips: [
+				[700, 300, 62, 9, 1.2],
+				[232, 300, 40, 11, 0.7],
+				[404, 262, 76, 10, 1.1],
+				[380, 258, 38, 7, 0.8],
+				[523, 282, 90, 12, 1.4],
+				[626, 292, 52, 9, 1.0],
+				[300, 98, 38, 6, 0.6],
+				[760, 48, 44, 8, 0.9]
+			]
+		},
+		{
+			color: YELLOW,
+			tilt: -8,
+			center: [640, 490],
+			edge: 18,
+			wobble: 16,
+			letters: [
+				[28, 'M330 602 C 335 534 340 464 345 396 C 388 386 430 383 472 380 M342 490 C 376 487 408 485 440 482', 0.3],
+				[28, 'M545 402 C 480 400 470 560 540 576 C 612 586 626 410 545 402', 0.3],
+				[28, 'M660 396 C 661 454 661 512 662 570 C 694 560 726 550 760 540', 0.25],
+				[28, 'M785 396 C 786 452 788 508 790 566', 0.15],
+				[28, 'M882 402 C 820 400 814 560 874 572 C 942 580 952 406 882 402', 0.3]
+			],
+			drips: [
+				[330, 602, 46, 9, 0.9],
+				[662, 570, 48, 11, 1.0]
+			]
+		}
 	];
 
-	// Each stroke takes 80% of its time and the next one starts after 72%,
-	// so they overlap a little like a real spray hand moving on.
+	// Where a point ends up after its word is tilted, so drips start on the
+	// tilted letters but still run straight down
+	function tilted([x, y], [cx, cy], degrees) {
+		const a = (degrees * Math.PI) / 180;
+		const dx = x - cx;
+		const dy = y - cy;
+		return [cx + dx * Math.cos(a) - dy * Math.sin(a), cy + dx * Math.sin(a) + dy * Math.cos(a)];
+	}
+
+	// Letters: each takes 80% of its time and the next starts after 72%, so
+	// they overlap a little like a real spray hand moving on (across all words).
+	// Drips: each starts 80ms after the last, also counted across all words.
 	let start = 0;
-	const strokes = LETTERS.map(([group, color, width, d, seconds]) => {
-		const stroke = { group, color, width, d, duration: seconds * 0.8, delay: start };
-		start += seconds * 0.72;
-		return stroke;
-	});
-
-	// Drips under the letters: [color, width, path, seconds]; each starts 80ms after the last
-	const drips = [
-		[RED, 11, 'M160 452 L161 528', 1.0],
-		[RED, 9, 'M310 452 L311 498', 0.8],
-		[RED, 11, 'M455 456 L456 540', 1.3],
-		[RED, 9, 'M632 452 L633 512', 1.0],
-		[RED, 11, 'M895 460 L896 520', 1.1],
-		[BLUE, 9, 'M700 300 L701 362', 1.2],
-		[BLUE, 11, 'M232 300 L233 340', 0.7],
-		[YELLOW, 9, 'M330 602 L331 648', 0.9],
-		[YELLOW, 11, 'M662 570 L663 618', 1.0]
-	].map(([color, width, d, seconds], i) => ({ color, width, d, duration: seconds, delay: i * 0.08 }));
-
-	// Paint drops at the end of each drip: [x, y, radius, color]
-	const drops = [
-		[161, 530, 9, RED],
-		[311, 500, 8, RED],
-		[456, 542, 9, RED],
-		[633, 514, 8, RED],
-		[896, 522, 9, RED],
-		[701, 364, 8, BLUE],
-		[233, 342, 9, BLUE],
-		[331, 650, 8, YELLOW],
-		[663, 620, 9, YELLOW]
-	];
+	let dripIndex = 0;
+	const words = WORDS.map((word, w) => ({
+		...word,
+		filter: `paint${w + 1}`,
+		letters: word.letters.map(([width, d, seconds]) => {
+			const stroke = { color: word.color, width, d, duration: seconds * 0.8, delay: start };
+			start += seconds * 0.72;
+			return stroke;
+		}),
+		drips: word.drips.map(([x, y, length, width, seconds]) => {
+			const [sx, sy] = tilted([x, y], word.center, word.tilt);
+			return {
+				color: word.color,
+				width,
+				d: `M${sx} ${sy} L${sx + 1} ${sy + length}`,
+				duration: seconds,
+				delay: dripIndex++ * 0.08,
+				// Drop slightly past the end, a bit wider than the drip
+				drop: [sx + 1, sy + length + 2, Math.round(width * 0.8)]
+			};
+		})
+	}));
 
 	const lettersOn = $derived(phase >= 2);
 	const dripsOn = $derived(phase >= 4);
 </script>
 
-<!-- Draws one stroke: pathLength 1 makes the dash run from 1 (hidden) to 0 (drawn) -->
+<!-- Draws one stroke: pathLength 1 makes the dash run from hidden to 0 (drawn).
+     Hidden is 1.02, not 1, so no round line end peeks out as a dot. -->
 {#snippet stroke({ color, width, d, duration, delay }, on)}
 	<path
 		pathLength="1"
@@ -80,7 +134,7 @@
 		stroke-width={width}
 		{d}
 		class="paint"
-		style:stroke-dashoffset={on ? 0 : 1}
+		style:stroke-dashoffset={on ? 0 : 1.02}
 		style:transition-duration="{duration}s"
 		style:transition-delay="{delay}s"
 	/>
@@ -88,52 +142,47 @@
 
 <div class="graffiti" class:dim aria-hidden="true">
 	<svg viewBox="0 0 1000 680" width="100%" height="100%">
-		<!-- Spray filters: noise pushes the stroke edge around (displacement),
-		     and a soft faint copy under it gives the overspray haze -->
-		{#each [[1, 18], [2, 10], [3, 10]] as [seed, scale] (seed)}
-			<filter id="paint{seed}" x="-10%" y="-15%" width="120%" height="130%">
-				<feTurbulence type="fractalNoise" baseFrequency="1.3" numOctaves="2" {seed} result="n" />
-				<feDisplacementMap in="SourceGraphic" in2="n" {scale} xChannelSelector="R" yChannelSelector="G" result="d" />
-				<feGaussianBlur in="d" stdDeviation="5" result="h" />
-				<feComponentTransfer in="h" result="m">
-					<feFuncA type="linear" slope="0.25" />
+		<!-- Spray filter per word. First a slow noise bends the strokes (wobble),
+		     then a fine noise roughens the edge, and a soft faint copy under it
+		     gives the overspray haze. -->
+		{#each words as word, w (w)}
+			<filter id={word.filter} x="-15%" y="-20%" width="130%" height="140%">
+				<feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="2" seed={w + 11} result="slow" />
+				<feDisplacementMap in="SourceGraphic" in2="slow" scale={word.wobble} xChannelSelector="R" yChannelSelector="G" result="bent" />
+				<feTurbulence type="fractalNoise" baseFrequency="1.3" numOctaves="2" seed={w + 1} result="fine" />
+				<feDisplacementMap in="bent" in2="fine" scale={word.edge} xChannelSelector="R" yChannelSelector="G" result="rough" />
+				<feGaussianBlur in="rough" stdDeviation="7" result="haze" />
+				<feComponentTransfer in="haze" result="faint">
+					<feFuncA type="linear" slope="0.35" />
 				</feComponentTransfer>
 				<feMerge>
-					<feMergeNode in="m" />
-					<feMergeNode in="d" />
+					<feMergeNode in="faint" />
+					<feMergeNode in="rough" />
 				</feMerge>
 			</filter>
 		{/each}
 
-		<!-- MAMBA in red, with its drips and drops (the drips use the same filter) -->
-		<g filter="url(#paint1)" fill="none" stroke-linecap="round" stroke-linejoin="round">
-			{#each strokes.filter((s) => s.group === 1) as s, i (i)}
-				{@render stroke(s, lettersOn)}
-			{/each}
-			{#each drips as drip, i (i)}
-				{@render stroke(drip, dripsOn)}
-			{/each}
-			<!-- The drops show 1.4s after the drips start, once they have run down -->
-			<g class="drops" class:on={dripsOn}>
-				{#each drops as [cx, cy, r, fill], i (i)}
-					<circle {cx} {cy} {r} {fill} />
+		<!-- MAMBA in red, then PORT in blue, then FOLIO in yellow -->
+		{#each words as word, w (w)}
+			<g filter="url(#{word.filter})" fill="none" stroke-linecap="round" stroke-linejoin="round">
+				<g transform="rotate({word.tilt} {word.center[0]} {word.center[1]})">
+					{#each word.letters as letter, i (i)}
+						{@render stroke(letter, lettersOn)}
+					{/each}
+				</g>
+
+				{#each word.drips as drip, i (i)}
+					{@render stroke(drip, dripsOn)}
 				{/each}
+
+				<!-- The drops show 1.4s after the drips start, once they have run down -->
+				<g class="drops" class:on={dripsOn}>
+					{#each word.drips as { drop: [cx, cy, r] }, i (i)}
+						<circle {cx} {cy} {r} fill={word.color} />
+					{/each}
+				</g>
 			</g>
-		</g>
-
-		<!-- PORT in blue -->
-		<g filter="url(#paint2)" fill="none" stroke-linecap="round" stroke-linejoin="round">
-			{#each strokes.filter((s) => s.group === 2) as s, i (i)}
-				{@render stroke(s, lettersOn)}
-			{/each}
-		</g>
-
-		<!-- FOLIO in yellow -->
-		<g filter="url(#paint3)" fill="none" stroke-linecap="round" stroke-linejoin="round">
-			{#each strokes.filter((s) => s.group === 3) as s, i (i)}
-				{@render stroke(s, lettersOn)}
-			{/each}
-		</g>
+		{/each}
 	</svg>
 </div>
 
@@ -173,9 +222,10 @@
 		overflow: visible;
 	}
 
-	/* Each stroke is one dash as long as the path; moving the offset to 0 draws it */
+	/* Each stroke is one dash as long as the path, then a longer gap so a
+	   hidden stroke sits fully in the gap. Moving the offset to 0 draws it. */
 	.paint {
-		stroke-dasharray: 1;
+		stroke-dasharray: 1 2;
 		transition-property: stroke-dashoffset;
 		transition-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
 	}
