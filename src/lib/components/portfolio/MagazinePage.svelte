@@ -73,7 +73,7 @@
 
 	/* Empty filler page: blank paper like an unprinted page */
 	.page.blank {
-		background: var(--color-paper);
+		background: #f3f0e8;
 	}
 
 	img {
