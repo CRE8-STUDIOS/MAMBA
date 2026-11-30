@@ -62,6 +62,16 @@ export function getPortfolioSpreads() {
 	);
 }
 
+// Spray star on the Portfolio wall. It lives in the magazine bucket so it can
+// be swapped in the dashboard without touching the code.
+export const SPRAY_STAR_PATH = 'decor/spray-star.png';
+
+// Public URL of a file in the magazine bucket. Only builds the link, so it
+// works (and costs nothing) even before the file is uploaded.
+export function magazineFileUrl(path) {
+	return supabase.storage.from('magazine').getPublicUrl(path).data.publicUrl;
+}
+
 // Newest published issue with its pages in reading order, for the Portfolio
 // page. Each image_path becomes a public URL here, so the page gets plain
 // links and the Supabase client stays on the server. RLS already hides drafts
@@ -90,7 +100,7 @@ export async function loadMagazine() {
 	const { magazine_pages: rows = [], ...issue } = row;
 	const pages = rows.map(({ image_path, ...page }) => ({
 		...page,
-		src: supabase.storage.from('magazine').getPublicUrl(image_path).data.publicUrl
+		src: magazineFileUrl(image_path)
 	}));
 
 	return { issue, pages };
