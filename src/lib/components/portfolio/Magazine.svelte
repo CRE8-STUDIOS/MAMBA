@@ -90,15 +90,15 @@
 	// Scale and offset of the whole magazine: open it fills the screen,
 	// closed it is a cover sized to fit
 	const fit = $derived.by(() => {
-		const view = holdView ?? page;
-		const viewOpen = view > 0 && view < last;
+		const viewOpen = isOpen;
 		if (spread) {
 			if (viewOpen) return { s: Math.min((w - 32) / bookW, (h - 32) / 700), tx: 0, ty: 0 };
 			const s = buttonUnder
 				? Math.min((h * 0.68) / 700, (w * 0.42) / W)
 				: Math.min((h * 0.78) / 700, (w * 0.45) / W);
-			// Only one half is visible when closed, so shift it to the middle
-			return { s, tx: view === 0 ? (-W / 2) * s : (W / 2) * s, ty: buttonUnder ? 0 : h * 0.05 };
+			// Closed only one half shows (front cover right of the spine, back
+			// cover left of it), so shift that half to the middle of the screen
+			return { s, tx: page === 0 ? (-W / 2) * s : (W / 2) * s, ty: buttonUnder ? 0 : h * 0.05 };
 		}
 		if (viewOpen) return { s: w / W, tx: 0, ty: 0 };
 		// Closed on narrow screens the cover sits in the middle, with room for
@@ -215,8 +215,8 @@
 	// (the resting fold, or a drag) so there is no jump.
 	function go(dir) {
 		if (!usable || drag) return;
-		clearTimeout(holdTimer);
-		holdView = null;
+		clearTimeout(glideTimer);
+		glide = 0;
 		if (dir > 0 && page < last) {
 			const i = page;
 			const from = cornerOf(i) ?? rightRest();
@@ -236,29 +236,28 @@
 	// From the back cover (READ AGAIN) the magazine stays where it is while
 	// the pages turn and only then slides to the cover; from an open spread
 	// it zooms out straight away.
-	// READ AGAIN (leaf): the magazine stays still while the pages turn back,
-	// one at a time and slowly enough to see each one go by. Once the cover has
-	// landed it glides back to the middle. Closing with the X or Escape stays
-	// quick and zooms out to the cover.
-	let holdView = $state(null);
-	let holdTimer;
-	onMount(() => () => clearTimeout(holdTimer));
+	// Close the magazine: every turned leaf turns back, the top one first and
+	// the cover last, so the cover lands on top.
+	// leaf (READ AGAIN): the same page turn as reading, just backwards and
+	// slower, one page after another so you see each one go by. Meanwhile the
+	// magazine moves along evenly over exactly the same time, from the back
+	// cover in the middle to the front cover in the middle, so what you see
+	// always stays centred. Otherwise (the X or Escape) it is quick.
+	let glide = $state(0);
+	let glideTimer;
+	onMount(() => () => clearTimeout(glideTimer));
 	function closeAll({ leaf = false } = {}) {
 		if (page === 0 || drag) return;
 		const from = page;
-		const ms = leaf ? TURN_MS * 1.2 : TURN_MS * 0.85;
-		const gap = leaf ? Math.min(Math.max(4500 / from, 350), 650) : Math.min(120, 720 / from);
-		holdView = leaf ? from : null;
-		clearTimeout(holdTimer);
-		if (leaf) holdTimer = setTimeout(() => (holdView = null), ms + (from - 1) * gap + 150);
+		const ms = leaf ? TURN_MS * 1.4 : TURN_MS * 0.85;
+		const gap = leaf ? Math.min(Math.max(5000 / from, 450), 800) : Math.min(120, 720 / from);
+		const total = ms + (from - 1) * gap;
+		clearTimeout(glideTimer);
+		glide = leaf ? total : 0;
+		if (leaf) glideTimer = setTimeout(() => (glide = 0), total + 50);
 		page = 0;
 		for (let i = 0; i < from; i++) {
-			// READ AGAIN pages stay stiff: the fold stays upright, no curl
-			moveCorner(i, 'left', leftRest(), rightRest(), {
-				ms,
-				wait: (from - 1 - i) * gap,
-				arc: leaf ? 0 : 0.06
-			});
+			moveCorner(i, 'left', leftRest(), rightRest(), { ms, wait: (from - 1 - i) * gap });
 		}
 	}
 
@@ -338,7 +337,6 @@
 		const from = { x: moving[i].x, y: moving[i].y };
 		const done = dir > 0 ? from.x < W * 0.5 : from.x > -W * 0.5;
 		if (done) {
-			holdView = null;
 			page += dir;
 			moveCorner(i, side, from, dir > 0 ? leftRest() : rightRest(), { ms: TURN_MS * 0.7 });
 		} else {
@@ -527,6 +525,7 @@
 			style:width="{bookW}px"
 			style:height="{pageH}px"
 			style:transform={bookTransform}
+			style:transition={glide ? `transform ${glide}ms linear, opacity 0.6s` : null}
 			ontouchstart={onTouchStart}
 			ontouchend={onTouchEnd}
 			onpointermove={onPointerMove}
@@ -547,14 +546,24 @@
 					style:width="{W}px"
 				></div>
 
-				<!-- One layer per leaf, with the spine at its left edge. Every leaf
+				<!-- One layer per leaf, with the spine at its left edge. A leaf lies on
+				     the side its corner is on (a page waiting its turn to move stays
+				     where it is). Every leaf
 				     always has the same parts (both page sides, the fold window and the
 				     shading); folding only changes their positions and what is shown,
 				     so nothing is rebuilt when a page starts or stops moving. -->
 				{#each leaves as leaf, i (i)}
 					{@const shape = shapeOf(i)}
 					{@const turned = i < page}
-					{@const lies = shape ? shape.side : turned ? 'left' : 'right'}
+					{@const lies = shape
+						? shape.side
+						: moving[i]
+							? moving[i].x < 0
+								? 'left'
+								: 'right'
+							: turned
+								? 'left'
+								: 'right'}
 					{@const flatLeft = lies === 'right' ? 0 : -W}
 					<div
 						class="leaf"
