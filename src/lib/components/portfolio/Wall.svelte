@@ -47,8 +47,10 @@
 		transform: scale(1.06);
 		transition:
 			opacity 1s,
-			transform 1.6s cubic-bezier(0.2, 0.8, 0.2, 1),
-			filter 0.8s;
+			transform 1.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+		/* Its own layer: the noise filters are drawn once, and nothing moving
+		   on top (the magazine) makes the browser draw them again */
+		will-change: transform;
 	}
 
 	.wall.shown {
@@ -56,8 +58,19 @@
 		transform: scale(1);
 	}
 
-	.wall.dim {
-		filter: brightness(0.55);
+	/* Darkening while the magazine is open: a black layer fading in, much
+	   cheaper than a brightness filter over the noise */
+	.wall::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: #000;
+		opacity: 0;
+		transition: opacity 0.8s;
+	}
+
+	.wall.dim::after {
+		opacity: 0.45;
 	}
 
 	svg {
