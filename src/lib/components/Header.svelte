@@ -2,7 +2,7 @@
   Site header on every page: MAMBA logo, the scribble menu button and the menu
   card (Digitals, Portfolio, Work). On the home page it floats over the
   hero in white with the logo in the top-left corner; everywhere else it's black in the normal page flow.
-  On Portfolio the logo is the page title, with "Portfolio" under it in graffiti.
+  On Portfolio the logo is the page title, centred, with "Portfolio" under it in graffiti.
 -->
 
 <script>
@@ -69,7 +69,7 @@
 
 <svelte:window onkeydown={onKeydown} onclick={onWindowClick} />
 
-<header class:home={isHome}>
+<header class:home={isHome} class:centered={isPortfolio}>
 	<a class="logo font-display" href="/">
 		<span class="logo-word">MAMBA</span>
 		{#if isPortfolio}<span class="logo-subtitle font-graffiti">Portfolio</span>{/if}
@@ -150,12 +150,19 @@
 		text-box: trim-both cap alphabetic;
 	}
 
+	/* Portfolio: the logo is the page title, in the middle of the header.
+	   The menu button keeps its own spot on the right. */
+	header.centered {
+		justify-content: center;
+	}
+
 	/* "Portfolio" under the logo in red graffiti, like the menu words. It
-	   hangs below the word so MAMBA stays level with the menu. */
+	   hangs below the word so MAMBA stays level with the menu, centred under it. */
 	.logo-subtitle {
 		position: absolute;
 		top: calc(100% + 6px);
-		left: 0;
+		left: 50%;
+		transform: translateX(-50%);
 		font-size: var(--text-sm);
 		line-height: 1;
 		white-space: nowrap;
