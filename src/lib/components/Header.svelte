@@ -2,7 +2,7 @@
   Site header on every page: MAMBA logo, the scribble menu button and the menu
   card (Digitals, Portfolio, Work). On the home page it floats over the
   hero in white with the logo in the top-left corner; everywhere else it's black in the normal page flow.
-  On Portfolio the logo is left out, since that page has its own big title.
+  On Portfolio the logo is the page title, with "Portfolio" under it in graffiti.
 -->
 
 <script>
@@ -27,8 +27,8 @@
 
 	const isHome = $derived(page.route.id === '/');
 
-	// Portfolio has its own big MAMBA / PORTFOLIO title at the top, so the
-	// small logo is left out there (on phones they would run into each other)
+	// On the Portfolio page the logo is the page title: "Portfolio" goes
+	// under it in the graffiti font
 	const isPortfolio = $derived(page.route.id === '/portfolio');
 
 	// Close the menu after moving to another page, so it isn't still open there.
@@ -70,11 +70,10 @@
 <svelte:window onkeydown={onKeydown} onclick={onWindowClick} />
 
 <header class:home={isHome}>
-	{#if !isPortfolio}
-		<a class="logo font-display" href="/">
-			<span class="logo-word">MAMBA</span>
-		</a>
-	{/if}
+	<a class="logo font-display" href="/">
+		<span class="logo-word">MAMBA</span>
+		{#if isPortfolio}<span class="logo-subtitle font-graffiti">Portfolio</span>{/if}
+	</a>
 
 	<button
 		bind:this={button}
@@ -149,6 +148,18 @@
 	.logo-word {
 		display: block;
 		text-box: trim-both cap alphabetic;
+	}
+
+	/* "Portfolio" under the logo in red graffiti, like the menu words. It
+	   hangs below the word so MAMBA stays level with the menu. */
+	.logo-subtitle {
+		position: absolute;
+		top: calc(100% + 6px);
+		left: 0;
+		font-size: var(--text-sm);
+		line-height: 1;
+		white-space: nowrap;
+		color: var(--color-accent);
 	}
 
 	/* ---- Spray paint mask, shared by the menu words and the menu icon ----
