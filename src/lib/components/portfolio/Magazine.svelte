@@ -532,6 +532,30 @@
 		globalThis.DeviceOrientationEvent?.requestPermission?.().catch(() => {});
 	}
 
+	// Thickness of the closed magazine in page pixels, from how many leaves it has
+	const thickness = $derived(Math.min(18, 5 + leaves.length * 1.5));
+
+	// How many leaves are lying on each side, for the thickness of the page
+	// edges. A page that is turning counts for neither side until it has
+	// landed, so no edge shows on the left before the first page arrives there.
+	const rightPages = $derived(leaves.reduce((n, _, i) => n + (i >= page && !moving[i] ? 1 : 0), 0));
+	const leftPages = $derived(
+		spread ? leaves.reduce((n, _, i) => n + (i < page && !moving[i] ? 1 : 0), 0) : 0
+	);
+
+	// Paper edges as thin offset layers (CSS shadows) toward the outer side
+	// (dir 1 right, -1 left) and a little down: light paper with fine darker
+	// lines between the sheets, about one line per page, up to 8.
+	function pageEdges(count, dir) {
+		const lines = Math.min(8, Math.max(2, count + 1));
+		const layers = [];
+		for (let k = 1; k <= lines; k++) {
+			const color = k === lines ? '#b8b1a3' : k % 2 ? '#efeae0' : '#d3ccbf';
+			layers.push(`${dir * k}px ${k * 0.7}px 0 ${color}`);
+		}
+		return layers.join(', ');
+	}
+
 	// The visible cover: right half when closed on the front, left half on the
 	// back cover, the whole book in single layout. The tilt pivots on its centre.
 	const coverLeft = $derived(spread ? (page === 0 ? W : 0) : 0);
@@ -557,6 +581,27 @@
 			onpointermove={onPointerMove}
 			onpointerleave={resetTilt}
 		>
+			<!-- The magazine's sides while closed: two strips of page edges standing
+			     backwards from the left and right edge of the cover. Flat on, you
+			     can't see them; when the magazine tilts or turns over they show its
+			     thickness, like the side of a real magazine. Same turn as the layer
+			     below, but in real 3D. -->
+			<div
+				class="sides"
+				class:show={!isOpen && arrived && (tilt.on || flipping)}
+				class:tilting={tilt.on}
+				class:flipping
+				style:transform="perspective(1800px) rotateX({tilt.x}deg) rotateY({tilt.y + flip}deg)"
+				style:transform-origin="{coverLeft + W / 2}px 50%"
+			>
+				<div class="side side-left" style:left="{coverLeft}px" style:width="{thickness}px"></div>
+				<div
+					class="side side-right"
+					style:left="{coverLeft + W}px"
+					style:width="{thickness}px"
+				></div>
+			</div>
+
 			<!-- Tilt layer: leans toward the mouse or with the phone while closed -->
 			<div
 				class="tilt"
@@ -572,6 +617,26 @@
 					style:left="{coverLeft}px"
 					style:width="{W}px"
 				></div>
+
+				<!-- Page edges: the stacked paper you see along the side and bottom
+				     of a real magazine, under the pages on each side. Thicker the
+				     more pages lie there, so it changes as you read. -->
+				{#if rightPages > 0}
+					<div
+						class="stack"
+						style:left="{spineX}px"
+						style:width="{W}px"
+						style:box-shadow={pageEdges(rightPages, 1)}
+					></div>
+				{/if}
+				{#if spread && leftPages > 0}
+					<div
+						class="stack"
+						style:left="{spineX - W}px"
+						style:width="{W}px"
+						style:box-shadow={pageEdges(leftPages, -1)}
+					></div>
+				{/if}
 
 				<!-- One layer per leaf, with the spine at its left edge. A leaf lies on
 				     the side its corner is on (a page waiting its turn to move stays
@@ -644,7 +709,9 @@
 										<MagazinePage page={leaf[faceSide]} {issue} height={pageH} />
 										<div
 											class="fold fold-{faceSide === 'front' ? 'right' : 'left'}"
-											class:off={flap}
+											class:off={flap ||
+												(faceSide === 'front' && i === 0) ||
+												(faceSide === 'back' && i === leaves.length - 1)}
 										></div>
 										<!-- Light where the paper bends, on the folded part -->
 										<div
@@ -825,6 +892,56 @@
 
 	.cover-shadow.show {
 		opacity: 1;
+	}
+
+	/* The sides layer: turns exactly like the tilt layer, in real 3D */
+	.sides {
+		position: absolute;
+		inset: 0;
+		transform-style: preserve-3d;
+		pointer-events: none;
+		opacity: 0;
+		transition:
+			transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1),
+			opacity 0.2s;
+	}
+
+	.sides.show {
+		opacity: 1;
+	}
+
+	.sides.tilting {
+		transition:
+			transform 0.15s ease-out,
+			opacity 0.2s;
+	}
+
+	.sides.flipping {
+		transition: opacity 0.2s;
+	}
+
+	/* A side of the magazine: page edges seen from the side, fine light and
+	   dark lines along its length, slightly shaded. Hinged on the cover edge
+	   and folded 90 degrees backwards. */
+	.side {
+		position: absolute;
+		top: 0;
+		height: 100%;
+		transform-origin: 0 50%;
+		transform: rotateY(90deg);
+		background:
+			linear-gradient(90deg, rgb(0 0 0 / 0.05), rgb(0 0 0 / 0.25)),
+			repeating-linear-gradient(90deg, #f1ece2 0 1.4px, #cbc4b6 1.4px 2.2px);
+	}
+
+	/* Holds the page edge shadows; sits under all the pages. No colour of its
+	   own, so only the edges outside the page ever show. */
+	.stack {
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		z-index: 0;
+		pointer-events: none;
 	}
 
 	/* A leaf: a zero width layer at the spine; its pages hang left or right of it */
