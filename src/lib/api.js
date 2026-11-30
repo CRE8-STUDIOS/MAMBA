@@ -62,10 +62,6 @@ export function getPortfolioSpreads() {
 	);
 }
 
-// Spray star on the Portfolio wall. It lives in the magazine bucket so it can
-// be swapped in the dashboard without touching the code.
-export const SPRAY_STAR_PATH = 'decor/spray-star.png';
-
 // Public URL of a file in the magazine bucket. Only builds the link, so it
 // works (and costs nothing) even before the file is uploaded.
 export function magazineFileUrl(path) {

@@ -1,8 +1,7 @@
 /*
   Removes the TEST DATA from supabase/test-data.sql, so the real content can
   go in. Run it in the Supabase SQL Editor. Afterwards delete the test folder
-  in the magazine storage bucket (Storage, magazine, test). Keep decor/ if you
-  still use that spray star, or upload the real one there.
+  in the magazine storage bucket (Storage, magazine, test).
 */
 
 /* The test issue; its pages go with it */

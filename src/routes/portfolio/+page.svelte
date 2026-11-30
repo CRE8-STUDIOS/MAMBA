@@ -1,24 +1,23 @@
 <!--
   Portfolio page: a graffiti wall with a magazine you flip through.
   data.issue has the cover text (masthead, issue and season labels) and
-  data.pages the photos in order, from +page.server.js; data.star is the
-  spray star image. While the magazine is open the wall dims, the title hides
-  and the stage moves above the site header so the magazine fills the screen.
+  data.pages the photos in order, from +page.server.js. The site header's
+  logo is the page title (with "Portfolio" under it). While the magazine is
+  open the wall dims and the stage moves above the site header so the
+  magazine fills the screen.
 -->
 
 <script>
 	import { onMount } from 'svelte';
 	import Wall from '#lib/components/portfolio/Wall.svelte';
 	import Graffiti from '#lib/components/portfolio/Graffiti.svelte';
-	import SprayStar from '#lib/components/portfolio/SprayStar.svelte';
-	import PortfolioTitle from '#lib/components/portfolio/PortfolioTitle.svelte';
 	import Magazine from '#lib/components/portfolio/Magazine.svelte';
 
 	let { data } = $props();
 
 	// Intro controller. phase moves up on a timeline:
-	// 1 wall and title fade in, 2 graffiti letters spray on,
-	// 4 drips run down and the star pops in, 5 the magazine arrives,
+	// 1 wall fades in, 2 graffiti letters spray on,
+	// 4 drips run down, 5 the magazine arrives,
 	// 6 the magazine can be used. Components react to the number.
 	let phase = $state(0);
 
@@ -57,8 +56,6 @@
 <section class="stage" class:open data-ready={ready}>
 	<Wall {phase} dim={open} />
 	<Graffiti {phase} dim={open} />
-	<SprayStar src={data.star} {phase} />
-	<PortfolioTitle {phase} hidden={open} />
 	<Magazine issue={data.issue} pages={data.pages} {phase} bind:open />
 </section>
 
