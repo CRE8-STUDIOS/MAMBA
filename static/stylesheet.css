@@ -31,7 +31,7 @@
     font-display: swap;
   }
 
-  /* Portfolio title: PORTFOLIO. SIL Open Font License */
+  /* Portfolio title: PORTFOLIO. SIL Open Font License, see fonts/RubikWetPaint-OFL.txt */
   @font-face {
     font-family: "Rubik Wet Paint";
     src: url("../fonts/RubikWetPaint-Regular.woff2") format("woff2");
