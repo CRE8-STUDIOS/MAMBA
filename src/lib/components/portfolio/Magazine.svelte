@@ -234,11 +234,14 @@
 	// it zooms out straight away.
 	let holdView = $state(null);
 	let holdTimer;
-	function closeAll() {
+	// leaf: READ AGAIN flips back one page at a time so you see each one go
+	// by (each starts when the one before is about halfway). Closing with the
+	// X or Escape stays quick.
+	function closeAll({ leaf = false } = {}) {
 		if (page === 0 || drag) return;
 		const from = page;
-		const gap = Math.min(120, 720 / from);
-		const ms = TURN_MS * 0.85;
+		const ms = leaf ? TURN_MS * 0.8 : TURN_MS * 0.85;
+		const gap = leaf ? Math.min(Math.max(3000 / from, 250), 420) : Math.min(120, 720 / from);
 		if (from === last) holdView = from;
 		page = 0;
 		for (let i = 0; i < from; i++) {
@@ -253,7 +256,7 @@
 	const back = () => (page === 1 ? closeAll() : go(-1));
 
 	// LOOK INSIDE opens, READ AGAIN on the back cover closes back to the cover
-	const onCta = () => (page === last ? closeAll() : go(1));
+	const onCta = () => (page === last ? closeAll({ leaf: true }) : go(1));
 
 	/* Pulling a corner */
 
