@@ -4,8 +4,8 @@
   "Test photo", the bio says it is a test. Remove it all with
   supabase/remove-test-data.sql before adding the real content.
 
-  The photos live in the magazine storage bucket under test/ and the spray
-  star under decor/spray-star.png (uploaded in the dashboard).
+  The photos live in the magazine storage bucket under test/ (uploaded in
+  the dashboard).
   Safe to run more than once.
 */
 
