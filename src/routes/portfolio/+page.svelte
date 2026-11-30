@@ -2,7 +2,8 @@
   Portfolio page: a graffiti wall with a magazine you flip through.
   data.issue has the cover text (masthead, issue and season labels) and
   data.pages the photos in order, from +page.server.js; data.star is the
-  spray star image. The magazine itself is added in the next step.
+  spray star image. While the magazine is open the wall dims, the title hides
+  and the stage moves above the site header so the magazine fills the screen.
 -->
 
 <script>
@@ -11,6 +12,7 @@
 	import Graffiti from '#lib/components/portfolio/Graffiti.svelte';
 	import SprayStar from '#lib/components/portfolio/SprayStar.svelte';
 	import PortfolioTitle from '#lib/components/portfolio/PortfolioTitle.svelte';
+	import Magazine from '#lib/components/portfolio/Magazine.svelte';
 
 	let { data } = $props();
 
@@ -20,8 +22,11 @@
 	// 6 the magazine can be used. Components react to the number.
 	let phase = $state(0);
 
-	// The magazine (next step) waits for this before it slides in
+	// The magazine slides in once this is true
 	const ready = $derived(phase >= 5);
+
+	// Set by the magazine while it is open
+	let open = $state(false);
 
 	// Same timings as the design reference, in ms after the page loads
 	const TIMELINE = [
@@ -49,11 +54,12 @@
 </svelte:head>
 
 <!-- Fills the screen behind the site header -->
-<section class="stage" data-ready={ready}>
-	<Wall {phase} />
-	<Graffiti {phase} />
+<section class="stage" class:open data-ready={ready}>
+	<Wall {phase} dim={open} />
+	<Graffiti {phase} dim={open} />
 	<SprayStar src={data.star} {phase} />
-	<PortfolioTitle {phase} />
+	<PortfolioTitle {phase} hidden={open} />
+	<Magazine issue={data.issue} pages={data.pages} {phase} bind:open />
 </section>
 
 <style>
@@ -62,5 +68,10 @@
 		inset: 0;
 		overflow: hidden;
 		background: #161616;
+	}
+
+	/* Open: above the site header, so the magazine and its X are on top */
+	.stage.open {
+		z-index: 30;
 	}
 </style>
