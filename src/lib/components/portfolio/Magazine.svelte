@@ -186,10 +186,12 @@
 
 	// Moves leaf i's corner from one spot to another. On the way it rises in a
 	// soft arc, the way a hand lifts a page as it turns it over.
-	function moveCorner(i, side, from, to, { ms = TURN_MS, wait = 0 } = {}) {
+	// arc: how high the corner rises (0 keeps the fold straight up and down,
+	// a stiff sheet with no curl)
+	function moveCorner(i, side, from, to, { ms = TURN_MS, wait = 0, arc = 0.06 } = {}) {
 		const token = (tokens[i] = (tokens[i] ?? 0) + 1);
 		// A low arc keeps the fold fairly upright, like stiffer magazine paper
-		const lift = pageH * 0.06 * Math.min(Math.abs(to.x - from.x) / (2 * W), 1);
+		const lift = pageH * arc * Math.min(Math.abs(to.x - from.x) / (2 * W), 1);
 		moving[i] = { x: from.x, y: from.y, side };
 		if (reducedMotion) ms = 0;
 		const start = performance.now() + wait;
@@ -245,7 +247,12 @@
 		if (from === last) holdView = from;
 		page = 0;
 		for (let i = 0; i < from; i++) {
-			moveCorner(i, 'left', leftRest(), rightRest(), { ms, wait: (from - 1 - i) * gap });
+			// READ AGAIN pages stay stiff: the fold stays upright, no curl
+			moveCorner(i, 'left', leftRest(), rightRest(), {
+				ms,
+				wait: (from - 1 - i) * gap,
+				arc: leaf ? 0 : 0.06
+			});
 		}
 		clearTimeout(holdTimer);
 		holdTimer = setTimeout(() => (holdView = null), ms + (from - 1) * gap);
