@@ -490,9 +490,10 @@
 	let coverArea = $state();
 	const tiltable = $derived(usable && !isOpen && !busy && !reducedMotion);
 
-	// nx, ny: 0 to 1 across the cover
-	function setTilt(nx, ny) {
-		tilt = { x: (0.5 - ny) * 14, y: (nx - 0.5) * 14, gx: nx * 100, gy: ny * 100, on: true };
+	// nx, ny: 0 to 1 across the cover. range: degrees from one side to the
+	// other; the phone leans further than the mouse, so moving it feels strong.
+	function setTilt(nx, ny, range = 14) {
+		tilt = { x: (0.5 - ny) * range, y: (nx - 0.5) * range, gx: nx * 100, gy: ny * 100, on: true };
 	}
 
 	function resetTilt() {
@@ -516,13 +517,14 @@
 	});
 
 	// Phone tilt: left/right lean (gamma) and forward/back lean (beta) compared
-	// to how the phone was held when it started, about 25 degrees for a full tilt.
+	// to how the phone was held when it started. About 15 degrees of moving the
+	// phone gives the full tilt of 30 degrees, so small movements already show.
 	// iPhones only give the motion after asking, which must follow a tap.
 	let restBeta = null;
 	function onOrientation(event) {
 		if (finePointer || !tiltable || event.gamma === null) return;
 		restBeta ??= event.beta;
-		setTilt(clamp01(0.5 + event.gamma / 50), clamp01(0.5 + (event.beta - restBeta) / 50));
+		setTilt(clamp01(0.5 + event.gamma / 30), clamp01(0.5 + (event.beta - restBeta) / 30), 30);
 	}
 
 	let askedMotion = false;
@@ -741,6 +743,7 @@
 					bind:this={coverArea}
 					class="glare"
 					class:on={tilt.on}
+					class:strong={!finePointer}
 					style:left="{coverLeft}px"
 					style:width="{W}px"
 					style:--gx="{tilt.gx}%"
@@ -1084,6 +1087,16 @@
 	}
 
 	/* Blending is costly, so it is only switched on while the glare shows */
+	/* Stronger light on phones, to go with their bigger tilt */
+	.glare.strong {
+		background: radial-gradient(
+			circle at var(--gx) var(--gy),
+			rgb(255 255 255 / 0.6) 0%,
+			rgb(255 255 255 / 0.18) 35%,
+			rgb(255 255 255 / 0) 70%
+		);
+	}
+
 	.glare.on {
 		opacity: 1;
 		mix-blend-mode: soft-light;
