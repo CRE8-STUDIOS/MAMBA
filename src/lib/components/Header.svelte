@@ -5,7 +5,7 @@
   On Portfolio and the Work pages the logo is the page title, centred, with
   the section name under it in red graffiti (see `lockup` below). On a project
   detail page it reads "MAMBA × brand".
-  Every page except home has a back button on the left. Over a photo (/work,
+  The Work pages have a back button on the left. Over a photo (/work,
   project detail) it gets a shadow from the top in the background colour.
 -->
 
@@ -57,6 +57,9 @@
 
 	// Pages where the header sits on top of a photo: /work and the detail pages
 	const isOverPhoto = $derived(page.route.id === '/work' || isDetail);
+
+	// Only the Work pages have a back button (they go a few levels deep)
+	const isWork = $derived(page.route.id?.startsWith('/work') ?? false);
 
 	// Back button: always one level up in the URL, e.g. a project
 	// (/work/modelling/x) → its overview (/work/modelling) → the choice page
@@ -116,7 +119,7 @@
 	class:with-brand={!!brand}
 	class:over-photo={isOverPhoto}
 >
-	{#if !isHome}
+	{#if isWork}
 		<!-- Scribbled arrow pointing left, in the style of the menu icon -->
 		<a class="back" href={backHref} aria-label="Back">
 			<span class="back-icon" aria-hidden="true"></span>
@@ -213,11 +216,22 @@
 		left: 19px;
 		padding: 10px;
 		translate: 0 -50%;
-		transition: opacity var(--duration) var(--ease-out);
 	}
 
-	.back:hover {
-		opacity: 0.6;
+	/* Hover: the arrow nudges left, the way it'll take you */
+	.back-icon {
+		transition: translate var(--duration) var(--ease-out);
+	}
+
+	.back:hover .back-icon,
+	.back:focus-visible .back-icon {
+		translate: calc(var(--space-xs) * -0.5) 0;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.back-icon {
+			transition: none;
+		}
 	}
 
 	.back-icon {
@@ -227,12 +241,6 @@
 		background-color: currentColor;
 		mask: url('/icons/arrow-right.svg') center / contain no-repeat;
 		scale: -1 1;
-	}
-
-	/* Pages with the logo on the left: it moves over to make room for the
-	   back button (button width + a gap) */
-	header:not(.centered, .home) {
-		padding-left: calc(29px + var(--space-lg) + var(--space-sm));
 	}
 
 	/* Over a photo: a shadow from the top in the page's background colour,
