@@ -5,7 +5,10 @@
 
 import { getProfile, photo, resized } from '#lib/api.js';
 
-export async function load() {
+export async function load({ route }) {
+	// The admin loads its own data
+	if (route.id?.startsWith('/admin')) return {};
+
 	const profile = await getProfile(
 		'hero_media_url, hero_poster_url, menu_character_url, work_modelling_cover_url, work_content_cover_url'
 	);

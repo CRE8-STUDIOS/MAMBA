@@ -1,3 +1,3 @@
-# allow crawling everything by default
+# Search engines may crawl the whole site, except the private admin.
 User-agent: *
-Disallow:
+Disallow: /admin
