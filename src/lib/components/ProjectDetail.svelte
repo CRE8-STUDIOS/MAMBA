@@ -10,8 +10,12 @@
 <script>
 	import { isHex, isDark } from '#lib/color.js';
 	import { reveal, imageFade } from '#lib/reveal.js';
+	import { autoplay } from '#lib/video.js';
 
-	let { project } = $props();
+	// project: the database row (title, description, colours).
+	// hero and media: the hero and the gallery, prepared in loadProjectDetail()
+	// (photos with src + srcset in several sizes, videos as { video }).
+	let { project, hero, media } = $props();
 
 	// Page colours from theme_color. They go in a <style> in <head> that
 	// overrides the site's colour tokens, so the body background, the header
@@ -27,16 +31,9 @@
 		}`;
 	});
 
-	// Hero: hero_url, or the cover photo when there is none
-	const hero = $derived(
-		project.hero_url
-			? { src: project.hero_url, video: project.hero_type === 'video' }
-			: { src: project.cover_image_url, video: false }
-	);
-
 	// First gallery item goes next to the description, the rest below
-	const first = $derived(project.project_images[0]);
-	const rest = $derived(project.project_images.slice(1));
+	const first = $derived(media[0]);
+	const rest = $derived(media.slice(1));
 
 	// The description as paragraphs, split on blank lines
 	const paragraphs = $derived(
@@ -62,15 +59,35 @@
 	{@html `<style>${theme}</style>`}
 </svelte:head>
 
-<!-- One photo or video from the gallery. Videos play muted on a loop, like a
-     moving photo; `playsinline` keeps iPhones from opening them full screen. -->
-{#snippet media(item, extraClass = '', delay = 0)}
+<!-- One photo or video from the gallery. Photos come in several sizes: the
+     browser picks by `sizes` (half the screen, or all of it on phones and for
+     the wide last one). Videos play muted on a loop like a moving photo, only
+     while on screen (see #lib/video.js); `playsinline` keeps iPhones from
+     opening them full screen. -->
+{#snippet galleryItem(item, wide = false, delay = 0)}
 	<!-- Fades up into place as you scroll to it -->
-	<div class="frame {extraClass}" use:reveal={delay}>
-		{#if item.media_type === 'video'}
-			<video src={item.image_url} autoplay muted loop playsinline preload="metadata"></video>
-		{:else}
-			<img src={item.image_url} alt={item.alt_text} loading="lazy" decoding="async" use:imageFade />
+	<div class="frame" class:wide use:reveal={delay}>
+		{#if item.video}
+			<video
+				src={item.video}
+				aria-label={item.alt || undefined}
+				controls
+				muted
+				loop
+				playsinline
+				preload="none"
+				use:autoplay
+			></video>
+		{:else if item.src}
+			<img
+				src={item.src}
+				srcset={item.srcset}
+				sizes={wide ? '100vw' : '(max-width: 700px) 100vw, 50vw'}
+				alt={item.alt}
+				loading="lazy"
+				decoding="async"
+				use:imageFade
+			/>
 		{/if}
 	</div>
 {/snippet}
@@ -79,20 +96,37 @@
 	<!-- The header shows "MAMBA × brand"; the project title is for screen readers -->
 	<h1 class="visually-hidden">{project.title}</h1>
 
-	{#if hero.src}
+	<!-- The hero is the first thing you see, so it loads straight away and
+	     without a fade (fading would make the page feel slower) -->
+	{#if hero?.video || hero?.src}
 		<div class="hero">
 			{#if hero.video}
-				<video src={hero.src} poster={project.cover_image_url} autoplay muted loop playsinline
+				<video
+					src={hero.video}
+					poster={hero.poster}
+					aria-label={project.title}
+					controls
+					muted
+					loop
+					playsinline
+					preload="none"
+					use:autoplay
 				></video>
 			{:else}
-				<img src={hero.src} alt="" fetchpriority="high" decoding="async" use:imageFade />
+				<img
+					src={hero.src}
+					srcset={hero.srcset}
+					sizes="100vw"
+					alt={project.title}
+					fetchpriority="high"
+				/>
 			{/if}
 		</div>
 	{/if}
 
 	{#if first || paragraphs.length}
 		<div class="intro">
-			{#if first}{@render media(first)}{/if}
+			{#if first}{@render galleryItem(first)}{/if}
 			{#if paragraphs.length}
 				<div class="description" use:reveal={120}>
 					{#each paragraphs as text, i (i)}<p>{text}</p>{/each}
@@ -106,11 +140,7 @@
 			{#each rest as item, i (item.id)}
 				<!-- With an odd number, the last one gets the whole row -->
 				<!-- Second photo of each pair fades in a moment after the first -->
-				{@render media(
-					item,
-					rest.length % 2 === 1 && i === rest.length - 1 ? 'wide' : '',
-					(i % 2) * 120
-				)}
+				{@render galleryItem(item, rest.length % 2 === 1 && i === rest.length - 1, (i % 2) * 120)}
 			{/each}
 		</div>
 	{/if}
