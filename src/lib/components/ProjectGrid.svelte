@@ -151,6 +151,8 @@
 
 <style>
 	/* ---- Top: filters left, big active name right ---- */
+	/* overflow-x: clip cuts off the overspray canvas at the screen edge, so
+	   it never makes the page scroll sideways (drips below stay visible) */
 	.top {
 		display: flex;
 		justify-content: space-between;
@@ -158,6 +160,7 @@
 		gap: var(--space-lg);
 		padding: var(--space-lg) var(--page-gutter);
 		background-color: var(--color-bg);
+		overflow-x: clip;
 	}
 
 	.filters ul {
@@ -270,7 +273,7 @@
 
 	@keyframes dry {
 		from {
-			filter: blur(3px);
+			filter: blur(0.025em); /* scales with the word: 3px on desktop */
 		}
 		to {
 			filter: none;
@@ -421,10 +424,13 @@
 
 		/* Long names (CAMPAIGN, MAGAZINE) may break rather than push the
 		   filters off screen */
+		/* Smaller here, so the faded grey would be too faint to read on the
+		   grey background: black instead */
 		.active-label {
 			min-width: 0;
 			font-size: var(--text-lg);
 			overflow-wrap: anywhere;
+			color: var(--color-text);
 		}
 
 		.grid {

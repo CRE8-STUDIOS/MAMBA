@@ -231,10 +231,15 @@ export function sprayWord(node) {
 	let dripped = 0;
 	const start = performance.now();
 
+	// How many dots per spray step. Set for the big desktop word (128px);
+	// a smaller word covers less area, so it gets fewer dots, or the
+	// overspray would bury the letters on phones
+	const dots = Math.max(2, Math.round(26 * (fontSize / 128) ** 2));
+
 	// Fine dots around the nozzle: most land on the letters, the rest is the
 	// overspray that stays around them
 	function spray(x, y) {
-		for (let i = 0; i < 26; i++) {
+		for (let i = 0; i < dots; i++) {
 			const size = 0.6 + Math.random() * 1.4;
 			ctx.globalAlpha = 0.2 + Math.random() * 0.45;
 			ctx.fillRect(x + gauss() * fontSize * 0.18, y + gauss() * fontSize * 0.32, size, size);
