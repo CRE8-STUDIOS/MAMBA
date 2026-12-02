@@ -4,15 +4,13 @@
   view can be shared; "All" links back to the page without a param.
   Top: the filters on the left, the active filter's name very big on the
   right. Below: the projects as portrait cards, two per row.
-  `poster`: the cards get poster corners, taped at the top left and peeling
-  at the top right (used on content creation).
 -->
 
 <script>
 	import { page } from '$app/state';
 	import { reveal } from '#lib/reveal.js';
 
-	let { title, data, poster = false } = $props();
+	let { title, data } = $props();
 
 	const labels = {
 		brand: 'Brands',
@@ -102,18 +100,15 @@
 </div>
 
 {#if data.projects.length}
-	<ul class="grid" class:poster>
+	<ul class="grid">
 		{#each data.projects as project, i (project.id)}
 			<li>
 				<!-- The whole card is the link; neighbours fade in one after the other -->
 				<a class="card" href={project.url} use:reveal={(i % 2) * 120}>
-					<!-- The photo's own frame, so it can zoom without leaving it -->
-					<span class="photo">
-						{#if project.cover_image_url}
-							<!-- Decorative: the title is the link text -->
-							<img src={project.cover_image_url} alt="" loading="lazy" decoding="async" />
-						{/if}
-					</span>
+					{#if project.cover_image_url}
+						<!-- Decorative: the title is the link text -->
+						<img src={project.cover_image_url} alt="" loading="lazy" decoding="async" />
+					{/if}
 					<h2 class="card-title font-graffiti">{project.title}</h2>
 					<span class="arrow" aria-hidden="true"></span>
 				</a>
@@ -214,13 +209,9 @@
 		background-color: var(--color-surface);
 	}
 
-	.photo {
+	.card img {
 		position: absolute;
 		inset: 0;
-		overflow: hidden;
-	}
-
-	.card img {
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
@@ -266,86 +257,6 @@
 		outline-offset: 3px;
 	}
 
-	/* ---- Poster cards (content creation) ----
-	   The photo card stays the same; the corners make it a poster stuck on
-	   a wall: a strip of tape over the top-left corner and the top-right
-	   corner peeling off. Hovering peels it a bit further. */
-
-	/* How far the corner is folded; registered so it can be animated */
-	@property --peel {
-		syntax: '<length>';
-		inherits: true;
-		initial-value: 0px;
-	}
-
-	/* The card is cut diagonally at the top right, where the corner has
-	   folded away (36px and 64px: no tokens this size) */
-	.poster .card {
-		--peel: 36px;
-		overflow: visible;
-		clip-path: polygon(0 0, calc(100% - var(--peel)) 0, 100% var(--peel), 100% 100%, 0 100%);
-		transition: --peel var(--duration) var(--ease-out);
-	}
-
-	.poster .card:hover,
-	.poster .card:focus-visible {
-		--peel: 64px;
-	}
-
-	/* The folded-over flap: the grey back of the paper, lighter towards the
-	   fold, with a soft shadow on the photo underneath */
-	.poster .card::after {
-		content: '';
-		position: absolute;
-		top: 0;
-		right: 0;
-		width: var(--peel);
-		height: var(--peel);
-		background: linear-gradient(
-			to bottom left,
-			transparent 50%,
-			var(--color-grey-dark) 50%,
-			var(--color-grey-light) 100%
-		);
-		box-shadow: -3px 3px 6px rgb(0 0 0 / 0.25);
-		clip-path: polygon(0 0, 100% 100%, 0 100%, 0 0);
-	}
-
-	/* Tape over the top-left corner: a see-through off-white strip (raw
-	   colour: tape, no token) with torn ends. Sits outside the card's clip,
-	   so it's drawn on the list item instead. */
-	.poster li {
-		position: relative;
-	}
-
-	.poster li::before {
-		content: '';
-		position: absolute;
-		top: calc(var(--space-sm) * -0.5);
-		left: calc(var(--space-md) * -1);
-		z-index: 1;
-		width: var(--space-2xl);
-		height: var(--space-md);
-		background-color: rgb(240 236 225 / 0.75);
-		box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
-		rotate: -38deg;
-		translate: 0 var(--space-sm);
-		/* Torn ends: a few zig-zag points on the left and right edge */
-		clip-path: polygon(
-			4% 0,
-			96% 0,
-			100% 20%,
-			97% 45%,
-			100% 70%,
-			96% 100%,
-			4% 100%,
-			0 80%,
-			3% 55%,
-			0 30%
-		);
-		pointer-events: none;
-	}
-
 	.empty {
 		padding: var(--space-lg) var(--page-gutter) var(--space-2xl);
 		font-size: var(--text-lg);
@@ -360,8 +271,7 @@
 
 		.card img,
 		.arrow,
-		.filter,
-		.poster .card {
+		.filter {
 			transition: none;
 		}
 
