@@ -1,6 +1,6 @@
 <!--
   Work choice page (/work).
-  Two big panels filling the screen under the header: MODEL on the left,
+  Two big photo panels covering the whole screen: MODEL on the left,
   CONTENT CREATION on the right, each one a link to its own section. The
   background photos come from the profile (loaded once in +layout.server.js);
   without a photo a panel is plain light grey.
@@ -41,16 +41,15 @@
 </nav>
 
 <style>
-	/* Light grey frame around and between the two panels, like the Figma
-	   frame. Fills the screen under the header (85px = header height). */
+	/* The two photos cover the whole screen, edge to edge. The negative
+	   margin pulls them up behind the header (85px = header height), which
+	   has no background, so the logo and menu sit on top of the photos. */
 	.panels {
 		display: grid;
 		grid-template-columns: 1fr 1fr;
-		gap: var(--space-sm);
-		height: calc(100svh - 85px);
+		height: 100svh;
 		min-height: 420px;
-		padding: var(--space-sm);
-		background-color: var(--color-surface);
+		margin-top: -85px;
 	}
 
 	/* The whole panel is the link; the photo fills it behind the word */
