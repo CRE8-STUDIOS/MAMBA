@@ -5,7 +5,8 @@
   On Portfolio and the Work pages the logo is the page title, centred, with
   the section name under it in red graffiti (see `lockup` below). On a project
   detail page it reads "MAMBA × brand".
-  Every page except home has a back button on the left.
+  Every page except home has a back button on the left. Over a photo (/work,
+  project detail) it gets a shadow from the top in the background colour.
 -->
 
 <script>
@@ -53,6 +54,9 @@
 
 	const lockup = $derived(lockups[page.route.id] ?? null);
 	const isCentered = $derived(!!lockup || !!brand);
+
+	// Pages where the header sits on top of a photo: /work and the detail pages
+	const isOverPhoto = $derived(page.route.id === '/work' || isDetail);
 
 	// Back button: the page one level up in the URL, e.g. /work/modelling/x
 	// → /work/modelling, /work → /. That's where the link goes without
@@ -110,7 +114,12 @@
 
 <svelte:window onkeydown={onKeydown} onclick={onWindowClick} />
 
-<header class:home={isHome} class:centered={isCentered} class:with-brand={!!brand}>
+<header
+	class:home={isHome}
+	class:centered={isCentered}
+	class:with-brand={!!brand}
+	class:over-photo={isOverPhoto}
+>
 	{#if !isHome}
 		<!-- Scribbled arrow pointing left, in the style of the menu icon -->
 		<a class="back" href={parentPath} onclick={goBack} aria-label="Back">
@@ -228,6 +237,20 @@
 	   back button (button width + a gap) */
 	header:not(.centered, .home) {
 		padding-left: calc(29px + var(--space-lg) + var(--space-sm));
+	}
+
+	/* Over a photo: a shadow from the top in the page's background colour,
+	   fading out downwards, so the logo, back and menu buttons stay readable.
+	   Behind the header's content (the header is its own stacking layer, so
+	   -1 still stays above the page). 170px: about twice the header height. */
+	header.over-photo::before {
+		content: '';
+		position: absolute;
+		inset: 0 0 auto;
+		z-index: -1;
+		height: 170px;
+		background: linear-gradient(var(--color-bg), transparent);
+		pointer-events: none;
 	}
 
 	/* Home: float over the hero video in white */
