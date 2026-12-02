@@ -9,7 +9,10 @@
 
 	let { email } = $props();
 
-	const sections = [{ href: '/admin', label: 'Overview' }];
+	const sections = [
+		{ href: '/admin', label: 'Overview' },
+		{ href: '/admin/admins', label: 'Admins' }
+	];
 
 	const isCurrent = (href) =>
 		href === '/admin' ? page.url.pathname === '/admin' : page.url.pathname.startsWith(href);

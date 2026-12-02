@@ -59,7 +59,10 @@
 			</button>
 		</form>
 
-		<a class="forgot" href="/admin/forgot">Forgot password?</a>
+		<div class="links">
+			<a href="/admin/forgot">Forgot password?</a>
+			<a href="/admin/signup">Create account</a>
+		</div>
 	</section>
 </AdminShell>
 
@@ -85,9 +88,14 @@
 		gap: var(--space-md);
 	}
 
-	.forgot {
-		justify-self: start;
+	/* Forgot password / Create account, small under the form */
+	.links {
+		display: flex;
+		gap: var(--space-md);
 		font-size: 0.875rem;
+	}
+
+	.links a {
 		text-decoration: underline;
 		text-underline-offset: 0.2em;
 	}
