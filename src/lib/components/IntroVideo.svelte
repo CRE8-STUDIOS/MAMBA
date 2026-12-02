@@ -1,28 +1,23 @@
 <!--
   Introduction video at the bottom of the Digitals page. Plays muted and only
-  while on screen, with a Sound on/off button under it. Without a video it
-  shows a grey 16:9 placeholder.
+  while on screen (see #lib/video.js), with a Sound on/off button under it.
+  Without a video it shows a grey 16:9 placeholder.
 -->
 
 <script>
+	import { onMount } from 'svelte';
 	import { reveal } from '#lib/reveal.js';
+	import { autoplay } from '#lib/video.js';
 
 	let { video } = $props();
 
 	let element = $state();
 	let muted = $state(true);
+	let paused = $state(true);
 
-	// Play while at least a quarter is visible, pause otherwise, so it doesn't
-	// use data or battery when nobody is looking. Reduced motion: no autoplay.
-	$effect(() => {
-		if (!element || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-		const observer = new IntersectionObserver(
-			([entry]) => (entry.isIntersecting ? element.play().catch(() => {}) : element.pause()),
-			{ threshold: 0.25 }
-		);
-		observer.observe(element);
-		return () => observer.disconnect();
-	});
+	// The sound button needs JavaScript, so it only shows once it can work
+	let mounted = $state(false);
+	onMount(() => (mounted = true));
 
 	// Set muted on the element in the click handler itself, or Safari blocks the sound
 	function toggleSound() {
@@ -38,13 +33,23 @@
 	<div class="player" use:reveal>
 		<div class="media">
 			{#if video}
-				<video bind:this={element} src={video} muted loop playsinline preload="metadata"></video>
+				<video
+					bind:this={element}
+					bind:paused
+					src={video}
+					controls
+					muted
+					loop
+					playsinline
+					preload="none"
+					use:autoplay
+				></video>
 			{/if}
 		</div>
 
-		{#if video}
+		{#if video && mounted}
 			<button class="label" type="button" onclick={toggleSound}>
-				{muted ? 'Sound on' : 'Sound off'}
+				{paused ? 'Play' : muted ? 'Sound on' : 'Sound off'}
 			</button>
 		{/if}
 	</div>
