@@ -111,21 +111,70 @@ export function spray(seconds = 0.8, level = 0.12, delay = 0) {
 	});
 }
 
-// A page turning: a soft swish of paper that rises in pitch as the page
-// moves through the air. `delay` (seconds) for pages turning one after the other.
-export function flip(delay = 0, level = 0.14) {
+// A magazine page turning, built from what you hear with real paper:
+//   1. a little crinkle as the page lifts off the stack
+//   2. rustle: many tiny random crackles while the paper bends (this is what
+//      makes it sound like paper and not just wind)
+//   3. an airy swoosh as the page moves through the air
+//   4. a soft flap when it lands on the other side
+// Everything is randomised a little, so no two turns sound the same.
+// `delay` (seconds) for pages turning one after the other, `seconds` how long
+// the turn takes (the animation is 0.9s), `level` how loud (0–1).
+export function flip(delay = 0, level = 0.14, seconds = 0.75) {
 	const ctx = audio();
 	if (!ctx) return;
+	const random = (min, max) => min + Math.random() * (max - min);
+
+	// 1. Lift: a short, bright crinkle
 	noiseBurst(ctx, {
 		start: delay,
-		filter: 'bandpass',
-		frequency: 700,
-		sweepTo: 2800,
-		q: 0.9,
+		filter: 'highpass',
+		frequency: random(2500, 3500),
 		shape: [
-			[0.05, level],
-			[0.2, level * 0.6],
-			[0.32, 0]
+			[0.005, level * 0.5],
+			[0.05, 0]
+		]
+	});
+
+	// 2. Rustle: small crackles, most of them while the page is mid-air
+	for (let i = 0; i < 28; i++) {
+		const t = seconds * Math.pow(Math.random(), 0.8) * 0.85;
+		const length = random(0.006, 0.022);
+		noiseBurst(ctx, {
+			start: delay + t,
+			filter: 'bandpass',
+			frequency: random(2200, 7000),
+			q: random(0.8, 2),
+			shape: [
+				[0.002, level * random(0.15, 0.6)],
+				[length, 0]
+			]
+		});
+	}
+
+	// 3. Swoosh: soft air that swells and fades, rising a little in pitch
+	noiseBurst(ctx, {
+		start: delay + 0.03,
+		filter: 'bandpass',
+		frequency: random(500, 700),
+		sweepTo: random(1600, 2200),
+		q: 0.7,
+		shape: [
+			[seconds * 0.35, level * 0.55],
+			[seconds * 0.7, level * 0.3],
+			[seconds * 0.85, 0]
+		]
+	});
+
+	// 4. Landing: a short, low flap of the page meeting the other pages
+	noiseBurst(ctx, {
+		start: delay + seconds * 0.8,
+		filter: 'bandpass',
+		frequency: random(220, 320),
+		q: 1.2,
+		shape: [
+			[0.008, level * 0.9],
+			[0.09, 0]
 		]
 	});
 }

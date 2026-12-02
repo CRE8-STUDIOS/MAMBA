@@ -247,7 +247,8 @@
 		page = 0;
 		for (let i = 0; i < from; i++) {
 			const wait = (from - 1 - i) * gap;
-			flipSound(wait / 1000, 0.08); // quieter: several pages in a row
+			// Quieter and quicker: several pages in a row
+			flipSound(wait / 1000, 0.08, (ms / 1000) * 0.85);
 			moveCorner(i, 'left', leftRest(), rightRest(), { ms, wait });
 		}
 	}
@@ -372,7 +373,8 @@
 		const done = dir > 0 ? from.x < W * 0.5 : from.x > -W * 0.5;
 		if (done) {
 			page += dir;
-			flipSound();
+			// Let go of a dragged corner: the rest of the turn is quicker
+			flipSound(0, 0.14, ((TURN_MS * 0.7) / 1000) * 0.85);
 			moveCorner(i, side, from, dir > 0 ? leftRest() : rightRest(), { ms: TURN_MS * 0.7 });
 		} else {
 			// Back to its resting fold
