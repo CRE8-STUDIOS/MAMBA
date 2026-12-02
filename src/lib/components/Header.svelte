@@ -575,9 +575,9 @@
 
 	@media (max-width: 900px) {
 		/* Phones and iPads: "MAMBA × brand" doesn't fit in one row next to
-		   the buttons, so it stacks: MAMBA, a small × under it, and under
-		   that the brand at the same size as MAMBA. It hangs below the logo,
-		   so MAMBA stays level with the buttons. Long names get "…". */
+		   the buttons, so it stacks: MAMBA with the brand under it at the
+		   same size (no ×). It hangs below the logo, so MAMBA stays level
+		   with the buttons. Long names get "…". */
 		.brand {
 			position: absolute;
 			top: calc(100% + 6px);
@@ -591,7 +591,7 @@
 		}
 
 		.brand .times {
-			font-size: var(--text-body);
+			display: none;
 		}
 
 		.brand-name {
