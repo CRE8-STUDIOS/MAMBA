@@ -9,6 +9,7 @@
 <script>
 	import { page } from '$app/state';
 	import { reveal } from '#lib/reveal.js';
+	import { sprayWord } from '#lib/spray.js';
 
 	let { title, data } = $props();
 
@@ -96,9 +97,12 @@
 		</ul>
 	</nav>
 
-	<!-- {#key} makes a new element for each filter, so the spray plays again -->
+	<!-- {#key} makes a new element for each filter, so the spray plays again.
+	     sprayWord puts the overspray canvas next to the word in this wrapper. -->
 	{#key activeLabel}
-		<p class="active-label font-graffiti" aria-hidden="true">{activeLabel}</p>
+		<div class="active-word" use:sprayWord>
+			<p class="active-label font-graffiti" aria-hidden="true">{activeLabel}</p>
+		</div>
 	{/key}
 </div>
 
@@ -186,6 +190,12 @@
 	}
 
 	/* The active filter's name, very big and faded */
+	/* Holds the word and the overspray canvas */
+	.active-word {
+		position: relative;
+		min-width: 0;
+	}
+
 	.active-label {
 		font-size: var(--text-3xl);
 		line-height: var(--leading-tight);
@@ -198,9 +208,11 @@
 	   Same spray mask as the menu words in Header.svelte: --reveal is how far
 	   the paint has got, left to right (0% = nothing, 140% = all painted).
 	   Solid paint up to the edge, plus speckles (SVG noise) that only show in
-	   a band at the edge, which gives the ragged spray-can edge. The word
-	   starts a bit blurry, like fresh mist, and sharpens as it dries.
-	   Without the animation (reduced motion, old browsers) it simply shows. */
+	   a band at the edge, which gives the ragged spray-can edge. sprayWord()
+	   in #lib/spray.js moves --reveal behind the nozzle and adds the overspray
+	   dots and drips. The word starts a bit blurry, like fresh mist, and
+	   sharpens as it dries. Without JavaScript or with reduced motion it
+	   simply shows. */
 	@property --reveal {
 		syntax: '<percentage>';
 		inherits: false;
@@ -222,18 +234,7 @@
 			64px 64px,
 			100% 100%;
 		mask-composite: add, intersect;
-		animation:
-			spray 0.9s var(--ease-out) both,
-			dry 1.2s var(--ease-out) both;
-	}
-
-	@keyframes spray {
-		from {
-			--reveal: 0%;
-		}
-		to {
-			--reveal: 140%;
-		}
+		animation: dry 1.2s var(--ease-out) both;
 	}
 
 	@keyframes dry {
