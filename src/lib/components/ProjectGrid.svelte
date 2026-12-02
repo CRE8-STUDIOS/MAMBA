@@ -341,35 +341,25 @@
 		}
 	}
 
-	/* Phones: one column, the filters become a row you can swipe, the big
-	   name gets smaller and sits above them */
+	/* Phones: same layout as desktop (filters under each other on the left,
+	   big name on the right), just smaller; the cards go to one column */
 	@media (max-width: 700px) {
 		.top {
-			flex-direction: column-reverse;
-			gap: var(--space-sm);
+			gap: var(--space-md);
 			padding: var(--space-lg) var(--space-md) var(--space-md);
 		}
 
-		.filters {
-			width: 100%;
-			overflow-x: auto;
-			scrollbar-width: none;
-		}
-
-		.filters ul {
-			flex-direction: row;
-			gap: var(--space-md);
-			padding-bottom: var(--space-xs); /* room for the underline */
-		}
-
 		.filter {
-			font-size: var(--text-md);
+			font-size: var(--text-sm);
 			white-space: nowrap;
 		}
 
+		/* Long names (CAMPAIGN, MAGAZINE) may break rather than push the
+		   filters off screen */
 		.active-label {
-			font-size: var(--text-2xl);
-			text-align: left;
+			min-width: 0;
+			font-size: var(--text-lg);
+			overflow-wrap: anywhere;
 		}
 
 		.grid {
