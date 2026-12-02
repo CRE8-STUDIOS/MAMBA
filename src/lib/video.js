@@ -10,10 +10,13 @@ export function slowConnection() {
 	return !!connection && (connection.saveData || /2g/.test(connection.effectiveType ?? ''));
 }
 
-// Svelte action for a silent, looping video (detail pages): it plays only
-// while it's on screen and pauses when you scroll away, so it never uses data
-// for nothing. On a slow connection, Data Saver or reduced motion it doesn't
-// autoplay: the poster (or empty frame) stays, with the controls to play it.
+// Svelte action for a silent, looping video (detail pages, Digitals): it
+// plays only while it's on screen and pauses when you scroll away, so it never
+// uses data for nothing. On a slow connection, Data Saver or reduced motion it
+// doesn't autoplay: the poster (or empty frame) stays, with the controls to
+// play it. Moving video must be stoppable, so a click, or Enter/Space when it
+// has keyboard focus, pauses it (and plays it again); a paused video stays
+// paused when you scroll back to it.
 export function autoplay(node) {
 	if (slowConnection() || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
@@ -27,10 +30,38 @@ export function autoplay(node) {
 			node.controls = true;
 		});
 
+	let pausedByVisitor = false;
 	const observer = new IntersectionObserver(
-		([entry]) => (entry.isIntersecting ? play() : node.pause()),
+		([entry]) => {
+			if (!entry.isIntersecting) node.pause();
+			else if (!pausedByVisitor) play();
+		},
 		{ threshold: 0.25 }
 	);
 	observer.observe(node);
-	return { destroy: () => observer.disconnect() };
+
+	// Pause / play by hand. Not while the native controls are showing: then
+	// they handle it themselves.
+	function toggle() {
+		if (node.controls) return;
+		pausedByVisitor = !node.paused;
+		pausedByVisitor ? node.pause() : play();
+	}
+	function onKey(event) {
+		if (event.key !== 'Enter' && event.key !== ' ') return;
+		event.preventDefault();
+		toggle();
+	}
+
+	node.tabIndex = 0;
+	node.addEventListener('click', toggle);
+	node.addEventListener('keydown', onKey);
+
+	return {
+		destroy() {
+			observer.disconnect();
+			node.removeEventListener('click', toggle);
+			node.removeEventListener('keydown', onKey);
+		}
+	};
 }

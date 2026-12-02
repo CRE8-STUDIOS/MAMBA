@@ -166,6 +166,24 @@
 		<span class="icon close close-2"></span>
 	</button>
 
+	<!-- Without JavaScript the menu button can't open the card: the links
+	     show as a plain row instead, and the button is hidden -->
+	<noscript>
+		<nav class="noscript-nav" aria-label="Main">
+			{#each navItems as item (item.href)}
+				<a class="font-graffiti" href={item.href}>{item.label}</a>
+			{/each}
+		</nav>
+		<!-- Doubled class: as specific as the component's own (scoped) rules,
+		     and this comes later in the page, so it wins -->
+		<style>
+			.toggle.toggle,
+			.menu.menu {
+				display: none;
+			}
+		</style>
+	</noscript>
+
 	<nav bind:this={menu} id="main-nav" class="menu" class:open={isOpen}>
 		<!-- Paint drips under the words, drawn by paintMenu() in #lib/spray.js -->
 		<canvas bind:this={canvas} class="paint" aria-hidden="true"></canvas>
@@ -560,6 +578,19 @@
 		color: var(--color-accent);
 	}
 
+	/* No-JavaScript menu: the three links in a row where the menu button
+	   would be, at the same 29px from the edge */
+	.noscript-nav {
+		position: absolute;
+		top: 50%;
+		right: 29px;
+		display: flex;
+		gap: var(--space-sm);
+		font-size: var(--text-body);
+		text-transform: uppercase;
+		translate: 0 -50%;
+	}
+
 	/* Placeholder for the painter: a point at the nozzle (moved with transform by
 	   paintMenu). The character image is centred on that point for now. */
 	.menu__painter {
@@ -598,6 +629,18 @@
 
 	/* Phones: the card becomes a full-screen menu */
 	@media (max-width: 600px) {
+		/* No-JavaScript menu: no room next to the centred logo, so the links
+		   sit in a bar along the bottom of the screen */
+		.noscript-nav {
+			position: fixed;
+			inset: auto 0 0;
+			justify-content: center;
+			gap: var(--space-lg);
+			padding: var(--space-sm);
+			background-color: var(--color-bg);
+			translate: none;
+		}
+
 		/* A centred logo scales with the screen (no token for this): about
 		   22px on a 360px phone up to the normal 36px, so MAMBA (a very wide
 		   font) always keeps a gap to the back and menu buttons */

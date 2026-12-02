@@ -154,6 +154,35 @@
     letter-spacing: 0;
   }
   
+  /* Keyboard focus: a clear red outline on everything you can tab to.
+     Only for the keyboard (:focus-visible), not for mouse clicks. */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+
+  /* The skip-to-content target only gets focus to move the reading spot */
+  main:focus {
+    outline: none;
+  }
+
+  /* "Skip to content": hidden until it's reached with Tab, then shown in the
+     top-left corner above everything */
+  .skip-link {
+    position: absolute;
+    top: var(--space-sm);
+    left: var(--space-sm);
+    z-index: 1001;
+    padding: var(--space-xs) var(--space-sm);
+    background-color: var(--color-black);
+    color: var(--color-white);
+    translate: 0 -200%;
+  }
+
+  .skip-link:focus-visible {
+    translate: none;
+  }
+
   /* Hidden visually, still read by screen readers */
   .visually-hidden {
     position: absolute;

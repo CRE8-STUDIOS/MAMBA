@@ -50,7 +50,11 @@
 
 <svelte:head>
 	<title>Portfolio · MAMBA</title>
+	<meta name="description" content="The MAMBA portfolio as a magazine to flip through." />
 </svelte:head>
+
+<!-- The header shows PORTFOLIO; this heading is for screen readers -->
+<h1 class="visually-hidden">Portfolio</h1>
 
 <!-- Fills the screen behind the site header -->
 <section class="stage" class:open data-ready={ready}>

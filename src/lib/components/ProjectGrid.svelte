@@ -377,7 +377,7 @@
 	.empty {
 		padding: var(--space-lg) var(--page-gutter) var(--space-2xl);
 		font-size: var(--text-lg);
-		color: var(--color-text-muted);
+		color: var(--color-text); /* the faded grey is too faint to read here */
 	}
 
 	@media (prefers-reduced-motion: reduce) {
