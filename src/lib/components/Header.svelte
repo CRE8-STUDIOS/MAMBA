@@ -53,13 +53,15 @@
 	});
 
 	const lockup = $derived(lockups[page.route.id] ?? null);
-	const isCentered = $derived(!!lockup || !!brand);
+	// Only the Work pages have a back button (they go a few levels deep)
+	const isWork = $derived(page.route.id?.startsWith('/work') ?? false);
+
+	// Logo in the middle: pages with a lockup, and every Work page (also its
+	// 404 page), so the logo never sits under the back button on the left
+	const isCentered = $derived(!!lockup || !!brand || isWork);
 
 	// Pages where the header sits on top of a photo: /work and the detail pages
 	const isOverPhoto = $derived(page.route.id === '/work' || isDetail);
-
-	// Only the Work pages have a back button (they go a few levels deep)
-	const isWork = $derived(page.route.id?.startsWith('/work') ?? false);
 
 	// Back button: always one level up in the URL, e.g. a project
 	// (/work/modelling/x) → its overview (/work/modelling) → the choice page

@@ -50,6 +50,12 @@
 	const filterId = `scribble-${uid}`;
 </script>
 
+<!-- Tab title with the filter, e.g. "Modelling – Runway · MAMBA" -->
+<svelte:head>
+	<title>{title}{data.type ? ` – ${activeLabel}` : ''} · MAMBA</title>
+	<meta name="description" content="{title} work by MAMBA." />
+</svelte:head>
+
 <!-- The header shows the section name; this heading is for screen readers -->
 <h1 class="visually-hidden">{title}</h1>
 

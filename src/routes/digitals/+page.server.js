@@ -23,9 +23,9 @@ export async function load() {
 	const p = profile ?? {};
 
 	// Only measurements that are filled in, e.g. "Height: 174 cm"
-	const measurements = MEASUREMENTS.filter(([, column]) => p[column] != null && p[column] !== '').map(
-		([label, column, unit]) => ({ label, value: unit ? `${p[column]} ${unit}` : p[column] })
-	);
+	const measurements = MEASUREMENTS.filter(
+		([, column]) => p[column] != null && p[column] !== ''
+	).map(([label, column, unit]) => ({ label, value: unit ? `${p[column]} ${unit}` : p[column] }));
 
 	// Always four tiles; missing photos become grey placeholders
 	const photos = digitals.slice(0, 4).map((d) => ({ src: d.image_url, alt: d.alt_text }));

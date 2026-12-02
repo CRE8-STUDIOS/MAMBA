@@ -47,8 +47,10 @@
 						class="label"
 						{href}
 						target={external ? '_blank' : undefined}
-						rel={external ? 'noopener' : undefined}>{label}</a
+						rel={external ? 'noopener' : undefined}
 					>
+						{label}
+					</a>
 				{/each}
 			</nav>
 		</div>
