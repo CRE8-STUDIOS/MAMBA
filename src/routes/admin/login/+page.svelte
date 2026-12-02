@@ -58,6 +58,8 @@
 				{busy ? 'Signing in…' : 'Sign in'}
 			</button>
 		</form>
+
+		<a class="forgot" href="/admin/forgot">Forgot password?</a>
 	</section>
 </AdminShell>
 
@@ -81,5 +83,12 @@
 	form {
 		display: grid;
 		gap: var(--space-md);
+	}
+
+	.forgot {
+		justify-self: start;
+		font-size: 0.875rem;
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
 	}
 </style>
