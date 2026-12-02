@@ -99,8 +99,9 @@
 
 	/* With a mouse: only the photos show. Hovering (or keyboard focus)
 	   darkens that photo, zooms it a little and brings its word in.
-	   Touch screens can't hover, so there the shadow and words always show. */
-	@media (hover: hover) {
+	   Touch screens can't hover, and on phone-sized screens the panels are
+	   stacked, so there the shadow and words always show. */
+	@media (hover: hover) and (min-width: 701px) {
 		.panel:not(:hover, :focus-visible)::after,
 		.panel:not(:hover, :focus-visible) .label {
 			opacity: 0;
@@ -108,7 +109,7 @@
 	}
 
 	/* With a mouse, the word also rises a little as it appears */
-	@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+	@media (hover: hover) and (min-width: 701px) and (prefers-reduced-motion: no-preference) {
 		.panel:not(:hover, :focus-visible) .label {
 			translate: 0 var(--space-sm);
 		}
