@@ -4,8 +4,9 @@
 //   spray()  the hiss of a spray can (the graffiti letters on the wall)
 //   flip()   a magazine page turning
 // Browsers only allow sound after the visitor has clicked or pressed a key,
-// so nothing plays before that. Visitors can turn sounds off in the menu
-// (shown on Portfolio); that choice is remembered in localStorage.
+// so nothing plays before that. The sound button on the home video is the
+// site's one sound switch: turned off there, these stay quiet too. The
+// choice is remembered in localStorage.
 
 const STORAGE_KEY = 'mamba-sound';
 

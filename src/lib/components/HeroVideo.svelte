@@ -7,6 +7,7 @@
 <script>
 	import { onMount } from 'svelte';
 	import { slowConnection } from '#lib/video.js';
+	import { soundOn, setSoundOn } from '#lib/sound.js';
 
 	let { src, poster } = $props();
 
@@ -27,7 +28,15 @@
 		// poster stays with a play button instead (the video downloads nothing
 		// until then: preload="none")
 		const autoplay = !matchMedia('(prefers-reduced-motion: reduce)').matches && !slowConnection();
-		if (video && autoplay) playWithSound();
+		if (video && autoplay) {
+			// Sound turned off before (this button is the site's one sound
+			// switch): play silently and leave it that way
+			if (soundOn()) playWithSound();
+			else {
+				video.muted = true;
+				video.play().catch(() => {});
+			}
+		}
 		return () => unlock.abort();
 	});
 
@@ -54,14 +63,17 @@
 	}
 
 	// The corner button plays the video if it isn't playing yet (reduced motion),
-	// otherwise it toggles the sound.
+	// otherwise it toggles the sound. That choice counts for the whole site
+	// (the Portfolio sounds follow it too) and is remembered for next time.
 	function onButtonClick() {
 		if (paused) {
-			video.muted = false;
+			video.muted = !soundOn();
 			video.play();
-		} else {
-			video.muted = !video.muted;
+			return;
 		}
+		video.muted = !video.muted;
+		setSoundOn(!video.muted);
+		unlock.abort(); // the visitor chose: no more turning sound on by itself
 	}
 </script>
 

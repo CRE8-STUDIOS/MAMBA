@@ -12,24 +12,11 @@
 <script>
 	import { page } from '$app/state';
 	import { afterNavigate } from '$app/navigation';
-	import { onMount } from 'svelte';
 	import { paintMenu } from '#lib/spray.js';
-	import { soundOn, setSoundOn, spray } from '#lib/sound.js';
 
 	let { menuCharacter } = $props();
 
 	let isOpen = $state(false);
-
-	// Portfolio sound effects on or off (the switch in the menu). Read from the browser
-	// after the page has loaded, because the server can't know the choice.
-	let sound = $state(true);
-	onMount(() => (sound = soundOn()));
-
-	function toggleSound() {
-		sound = !sound;
-		setSoundOn(sound);
-		if (sound) spray(0.25, 0.08); // a tiny hiss, so you hear it's on
-	}
 	let button = $state();
 	let menu = $state();
 	let canvas = $state();
@@ -43,9 +30,6 @@
 	];
 
 	const isHome = $derived(page.route.id === '/');
-
-	// Portfolio is the only page with sound, so the sound switch only shows there
-	const isPortfolio = $derived(page.route.id === '/portfolio');
 
 	// Pages where the logo is the page title, centred in the header.
 	// `small`: a small line under MAMBA (the Work section you're in),
@@ -210,14 +194,6 @@
 				<li><a bind:this={links[i]} class="font-graffiti" href={item.href}>{item.label}</a></li>
 			{/each}
 		</ul>
-
-		<!-- Switch for the Portfolio sound effects (spray hiss, page flips);
-		     only there, since that's the only page with sound. Remembered. -->
-		{#if isPortfolio}
-			<button class="sound-toggle" type="button" aria-pressed={sound} onclick={toggleSound}>
-				Sound {sound ? 'on' : 'off'}
-			</button>
-		{/if}
 
 		<!-- The spray-painting character goes here later. paintMenu() moves this
 		     along the nozzle path (getNozzlePath in #lib/spray.js) while the words
@@ -578,24 +554,6 @@
 	/* Keep the links above the canvas */
 	.menu ul {
 		position: relative;
-	}
-
-	/* Sound switch: small, in the bottom-left corner of the card, like a
-	   footnote under the big words */
-	.sound-toggle {
-		position: absolute;
-		left: var(--space-lg);
-		bottom: var(--space-md);
-		font-size: var(--text-body);
-		letter-spacing: var(--tracking-body);
-		text-transform: uppercase;
-		color: var(--color-white);
-		opacity: 0.7;
-		transition: opacity var(--duration) var(--ease-out);
-	}
-
-	.sound-toggle:hover {
-		opacity: 1;
 	}
 
 	/* Words use the spray mask; paintMenu() moves --reveal behind the nozzle.
