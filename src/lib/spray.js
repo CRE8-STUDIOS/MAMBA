@@ -1,11 +1,8 @@
 // Spray paint for the menu: the nozzle path over the menu words, the drips and
 // the animation that sprays the words when the menu opens. Also sprayWord(),
-// which sprays the big filter name on the Work grids. Both play a spray hiss
-// (#lib/sound.js) while they paint.
+// which sprays the big filter name on the Work grids.
 // Plain canvas + CSS masks, no libraries. Coordinates are CSS px relative to
 // the top-left corner of the menu card.
-
-import { spray as spraySound } from '#lib/sound.js';
 
 // Timing (ms). Three words ≈ 800ms in total.
 const WORD_MS = 230; // one sweep of the nozzle across a word
@@ -127,7 +124,6 @@ export function paintMenu({ canvas, card, links, painter, reducedMotion }) {
 
 	let frame;
 	let dripped = 0;
-	spraySound(path.duration / 1000, 0.08);
 	const start = performance.now();
 
 	function tick(now) {
@@ -233,7 +229,6 @@ export function sprayWord(node) {
 	let frame;
 	let sprayed = 0;
 	let dripped = 0;
-	spraySound(SPRAY_WORD_MS / 1000, 0.06);
 	const start = performance.now();
 
 	// How many dots per spray step. Set for the big desktop word (128px);

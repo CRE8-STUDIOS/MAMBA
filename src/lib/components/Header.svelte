@@ -20,7 +20,7 @@
 
 	let isOpen = $state(false);
 
-	// Sound effects on or off (the switch in the menu). Read from the browser
+	// Portfolio sound effects on or off (the switch in the menu). Read from the browser
 	// after the page has loaded, because the server can't know the choice.
 	let sound = $state(true);
 	onMount(() => (sound = soundOn()));
@@ -43,6 +43,9 @@
 	];
 
 	const isHome = $derived(page.route.id === '/');
+
+	// Portfolio is the only page with sound, so the sound switch only shows there
+	const isPortfolio = $derived(page.route.id === '/portfolio');
 
 	// Pages where the logo is the page title, centred in the header.
 	// `small`: a small line under MAMBA (the Work section you're in),
@@ -208,10 +211,13 @@
 			{/each}
 		</ul>
 
-		<!-- Switch for the sound effects (spray hiss, page flips); remembered -->
-		<button class="sound-toggle" type="button" aria-pressed={sound} onclick={toggleSound}>
-			Sound {sound ? 'on' : 'off'}
-		</button>
+		<!-- Switch for the Portfolio sound effects (spray hiss, page flips);
+		     only there, since that's the only page with sound. Remembered. -->
+		{#if isPortfolio}
+			<button class="sound-toggle" type="button" aria-pressed={sound} onclick={toggleSound}>
+				Sound {sound ? 'on' : 'off'}
+			</button>
+		{/if}
 
 		<!-- The spray-painting character goes here later. paintMenu() moves this
 		     along the nozzle path (getNozzlePath in #lib/spray.js) while the words

@@ -1,12 +1,11 @@
-// Small sound effects, made in the browser with the Web Audio API instead of
-// audio files: nothing extra to download, so they cost nothing on bad wifi.
-// All of them are shaped noise:
-//   spray()  the hiss of a spray can (page change, menu, filter word)
-//   rattle() the ball inside the can being shaken, before a page change
-//   flip()   a magazine page turning (Portfolio)
+// Small sound effects for the Portfolio page, made in the browser with the
+// Web Audio API instead of audio files: nothing extra to download, so they
+// cost nothing on bad wifi. Both are shaped noise:
+//   spray()  the hiss of a spray can (the graffiti letters on the wall)
+//   flip()   a magazine page turning
 // Browsers only allow sound after the visitor has clicked or pressed a key,
-// so nothing plays before that. Visitors can turn sounds off in the menu;
-// that choice is remembered in localStorage.
+// so nothing plays before that. Visitors can turn sounds off in the menu
+// (shown on Portfolio); that choice is remembered in localStorage.
 
 const STORAGE_KEY = 'mamba-sound';
 
@@ -110,24 +109,6 @@ export function spray(seconds = 0.8, level = 0.12, delay = 0) {
 			[seconds + 0.12, 0]
 		]
 	});
-}
-
-// Shaking the can: a few quick clicks of the ball inside it
-export function rattle(level = 0.18) {
-	const ctx = audio();
-	if (!ctx) return;
-	for (let i = 0; i < 3; i++) {
-		noiseBurst(ctx, {
-			start: i * 0.075 + Math.random() * 0.01,
-			filter: 'bandpass',
-			frequency: 2600 + Math.random() * 600,
-			q: 4,
-			shape: [
-				[0.003, level],
-				[0.03, 0]
-			]
-		});
-	}
 }
 
 // A page turning: a soft swish of paper that rises in pitch as the page
