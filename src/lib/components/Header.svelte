@@ -5,7 +5,7 @@
   On Portfolio and the Work pages the logo is the page title, centred, with
   the section name under it in red graffiti (see `lockup` below). On a project
   detail page it reads "MAMBA × brand".
-  The Work pages have a back button on the left. Over a photo (/work,
+  The Work pages have a back button on the left (hidden while the menu is open). Over a photo (/work,
   project detail) it gets a shadow from the top in the background colour.
 -->
 
@@ -116,7 +116,7 @@
 <svelte:window onkeydown={onKeydown} onclick={onWindowClick} />
 
 <header class:home={isHome} class:centered={isCentered} class:over-photo={isOverPhoto}>
-	{#if isWork}
+	{#if isWork && !isOpen}
 		<!-- Scribbled arrow pointing left, in the style of the menu icon -->
 		<a class="back" href={backHref} aria-label="Back">
 			<span class="back-icon" aria-hidden="true"></span>
@@ -575,24 +575,32 @@
 
 	@media (max-width: 900px) {
 		/* Phones and iPads: "MAMBA × brand" doesn't fit in one row next to
-		   the buttons, so the "× brand" part hangs under MAMBA, small, like
-		   MODELLING on the grids. Long names get "…" instead of running into
-		   the buttons. */
+		   the buttons, so it stacks: MAMBA, a small × under it, and under
+		   that the brand at the same size as MAMBA. It hangs below the logo,
+		   so MAMBA stays level with the buttons. Long names get "…". */
 		.brand {
 			position: absolute;
 			top: calc(100% + 6px);
 			left: 50%;
 			transform: translateX(-50%);
 			display: flex;
+			flex-direction: column;
 			align-items: center;
-			gap: var(--space-xs);
+			gap: 6px;
 			max-width: calc(100vw - 2 * var(--space-md));
+		}
+
+		.brand .times {
 			font-size: var(--text-body);
 		}
 
+		.brand-name {
+			max-width: 100%;
+		}
+
 		.brand-logo {
-			max-width: none;
-			height: 1.25em;
+			max-width: 100%;
+			height: 0.75em;
 		}
 	}
 
@@ -610,6 +618,14 @@
 			inset: 0;
 			width: auto;
 			height: auto;
+		}
+
+		/* The words as one block in the middle of the screen, each word
+		   lined up on the left of that block */
+		.menu {
+			display: flex;
+			align-items: center;
+			justify-content: center;
 		}
 
 		/* Full screen: no rough edge, the screen edge is the border */
