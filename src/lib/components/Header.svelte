@@ -2,7 +2,9 @@
   Site header on every page: MAMBA logo, the scribble menu button and the menu
   card (Digitals, Portfolio, Work). On the home page it floats over the
   hero in white with the logo in the top-left corner; everywhere else it's black in the normal page flow.
-  On Portfolio the logo is the page title, centred, with "Portfolio" under it in graffiti.
+  On Portfolio and the Work pages the logo is the page title, centred, with
+  the section name under it in red graffiti (see `lockup` below). On a project
+  detail page it reads "MAMBA × brand".
 -->
 
 <script>
@@ -27,9 +29,29 @@
 
 	const isHome = $derived(page.route.id === '/');
 
-	// On the Portfolio page the logo is the page title: "Portfolio" goes
-	// under it in the graffiti font
-	const isPortfolio = $derived(page.route.id === '/portfolio');
+	// Pages where the logo is the page title, centred in the header.
+	// `small`: a small line under MAMBA (the Work section you're in),
+	// `graffiti`: the red graffiti word under that.
+	const lockups = {
+		'/portfolio': { graffiti: 'Portfolio' },
+		'/work': { graffiti: 'Work' },
+		'/work/modelling': { small: 'Modelling', graffiti: 'Work' },
+		'/work/content-creation': { small: 'Content creation', graffiti: 'Work' }
+	};
+
+	// Project detail pages show "MAMBA × brand" instead. The project comes from
+	// the page's own load (page.data), so the header doesn't fetch anything.
+	const isDetail = $derived(
+		page.route.id?.startsWith('/work/') && page.route.id.endsWith('/[slug]')
+	);
+	const brand = $derived.by(() => {
+		const project = isDetail ? page.data.project : null;
+		if (!project?.brand_logo_url && !project?.brand_name) return null;
+		return { logo: project.brand_logo_url, name: project.brand_name ?? '' };
+	});
+
+	const lockup = $derived(lockups[page.route.id] ?? null);
+	const isCentered = $derived(!!lockup || !!brand);
 
 	// Close the menu after moving to another page, so it isn't still open there.
 	afterNavigate(() => {
@@ -69,11 +91,30 @@
 
 <svelte:window onkeydown={onKeydown} onclick={onWindowClick} />
 
-<header class:home={isHome} class:centered={isPortfolio}>
-	<a class="logo font-display" href="/">
-		<span class="logo-word">MAMBA</span>
-		{#if isPortfolio}<span class="logo-subtitle font-graffiti">Portfolio</span>{/if}
-	</a>
+<header class:home={isHome} class:centered={isCentered} class:with-brand={!!brand}>
+	<div class="lockup">
+		<a class="logo font-display" href="/">
+			<span class="logo-word">MAMBA</span>
+		</a>
+
+		{#if brand}
+			<!-- MAMBA × brand: the brand's logo, or its name when there is no logo -->
+			<span class="times font-display" aria-hidden="true">×</span>
+			{#if brand.logo}
+				<img class="brand-logo" src={brand.logo} alt={brand.name} />
+			{:else}
+				<span class="brand-name font-display">{brand.name}</span>
+			{/if}
+		{/if}
+
+		{#if lockup}
+			<!-- Hangs under MAMBA, so the logo stays level with the menu button -->
+			<span class="logo-subtitle">
+				{#if lockup.small}<span class="subtitle-small">{lockup.small}</span>{/if}
+				<span class="subtitle-graffiti font-graffiti">{lockup.graffiti}</span>
+			</span>
+		{/if}
+	</div>
 
 	<button
 		bind:this={button}
@@ -137,10 +178,18 @@
 		color: var(--color-text-inverse);
 	}
 
-	.logo {
+	/* Logo plus whatever goes with it (subtitle or brand), in one row */
+	.lockup {
 		position: relative;
+		display: flex;
+		align-items: center;
+		gap: var(--space-sm);
 		font-size: var(--text-logo);
 		line-height: var(--leading-tight);
+	}
+
+	.logo {
+		display: block;
 	}
 
 	/* Trims the font's empty space above the capitals and below the baseline,
@@ -150,23 +199,63 @@
 		text-box: trim-both cap alphabetic;
 	}
 
-	/* Portfolio: the logo is the page title, in the middle of the header.
-	   The menu button keeps its own spot on the right. */
+	/* Portfolio and Work: the logo is the page title, in the middle of the
+	   header. The menu button keeps its own spot on the right. */
 	header.centered {
 		justify-content: center;
 	}
 
-	/* "Portfolio" under the logo in red graffiti, like the menu words. It
-	   hangs below the word so MAMBA stays level with the menu, centred under it. */
+	/* The subtitle under the logo. It hangs below the word so MAMBA stays level
+	   with the menu, centred under it. 6px gap from the Figma frame. */
 	.logo-subtitle {
 		position: absolute;
 		top: calc(100% + 6px);
 		left: 50%;
 		transform: translateX(-50%);
-		font-size: var(--text-sm);
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: var(--space-xs);
 		line-height: 1;
 		white-space: nowrap;
+	}
+
+	/* The Work section you're in (MODELLING, CONTENT CREATION), small and plain */
+	.subtitle-small {
+		font-family: var(--font-body);
+		font-size: var(--text-body);
+		letter-spacing: var(--tracking-body);
+		text-transform: uppercase;
+	}
+
+	/* Section name in red graffiti, like the menu words */
+	.subtitle-graffiti {
+		font-size: var(--text-sm);
 		color: var(--color-accent);
+	}
+
+	/* Detail pages: "×" and the brand, at the size of the logo */
+	.times,
+	.brand-name {
+		text-box: trim-both cap alphabetic;
+	}
+
+	/* Long brand names are cut off with "…" instead of wrapping */
+	.brand-name {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	/* Brand logos come in any shape: fit them to the height of the MAMBA
+	   letters (about 0.75em of this font) and never wider than a third of
+	   the screen */
+	.brand-logo {
+		height: 0.75em;
+		width: auto;
+		max-width: 33vw;
+		object-fit: contain;
 	}
 
 	/* ---- Spray paint mask, shared by the menu words and the menu icon ----
@@ -393,6 +482,22 @@
 
 	/* Phones: the card becomes a full-screen menu */
 	@media (max-width: 600px) {
+		/* "MAMBA × brand" doesn't fit centred next to the menu button: it goes
+		   on the left like the logo on other pages, smaller, and stops before
+		   the button (114px = the button's width plus its right offset) */
+		header.with-brand {
+			justify-content: flex-start;
+			padding-right: 114px;
+		}
+
+		/* Scales with the screen (no token for this): 16px on the smallest
+		   phones up to --text-sm, so a short brand fits next to MAMBA */
+		.with-brand .lockup {
+			min-width: 0;
+			gap: var(--space-xs);
+			font-size: clamp(var(--text-body), 4.5vw, var(--text-sm));
+		}
+
 		.menu {
 			position: fixed;
 			inset: 0;
