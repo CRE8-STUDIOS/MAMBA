@@ -125,17 +125,15 @@
 	   both sides and runs up behind the header (85px = header height), which
 	   has no background, so the logo and menu sit on top of the photo */
 	.hero {
+		aspect-ratio: 16 / 9;
+		min-height: 60svh;
 		margin: calc((var(--pad-top) + 85px) * -1) calc(var(--pad-x) * -1) 0;
+		overflow: hidden;
 		background-color: var(--color-surface);
 	}
 
-	/* The whole photo or video at its own shape, never cropped or zoomed */
 	.hero img,
-	.hero video {
-		width: 100%;
-		height: auto;
-	}
-
+	.hero video,
 	.frame img,
 	.frame video {
 		width: 100%;
