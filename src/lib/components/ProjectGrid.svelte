@@ -230,7 +230,13 @@
 		min-width: 0;
 	}
 
+	/* The graffiti letters stick out of their line box (above and at the
+	   sides). The spray mask only covers the element's box, so it gets some
+	   padding to keep the letters whole, and the same negative margin so the
+	   word stays in the same place. */
 	.active-label {
+		padding: 0.2em 0.15em;
+		margin: -0.2em -0.15em;
 		font-size: var(--text-3xl);
 		line-height: var(--leading-tight);
 		text-align: right;
