@@ -115,12 +115,7 @@
 
 <svelte:window onkeydown={onKeydown} onclick={onWindowClick} />
 
-<header
-	class:home={isHome}
-	class:centered={isCentered}
-	class:with-brand={!!brand}
-	class:over-photo={isOverPhoto}
->
+<header class:home={isHome} class:centered={isCentered} class:over-photo={isOverPhoto}>
 	{#if isWork && !isOpen}
 		<!-- Scribbled arrow pointing left, in the style of the menu icon -->
 		<a class="back" href={backHref} aria-label="Back">
@@ -134,7 +129,8 @@
 		</a>
 
 		{#if brand}
-			<!-- MAMBA × brand: the brand's logo, or its name when there is no logo -->
+			<!-- MAMBA × brand: the brand's logo, or its name when there is no logo.
+			     On phones this part hangs under MAMBA instead (see the CSS). -->
 			<span class="brand">
 				<span class="times font-display" aria-hidden="true">×</span>
 				{#if brand.logo}
@@ -578,26 +574,25 @@
 	}
 
 	@media (max-width: 900px) {
-		/* Phones and iPads: "MAMBA × brand" doesn't fit centred between the
-		   buttons: it goes on the left, after the back button, smaller, and
-		   stops before the menu button (114px = the button's width plus its
-		   right offset). Long brand names get "…". */
-		header.with-brand {
-			justify-content: flex-start;
-			padding-left: calc(29px + var(--space-lg) + var(--space-sm));
-			padding-right: 114px;
+		/* Phones and iPads: "MAMBA × brand" doesn't fit in one row next to
+		   the buttons, so the "× brand" part hangs under MAMBA, small, like
+		   MODELLING on the grids. Long names get "…" instead of running into
+		   the buttons. */
+		.brand {
+			position: absolute;
+			top: calc(100% + 6px);
+			left: 50%;
+			transform: translateX(-50%);
+			display: flex;
+			align-items: center;
+			gap: var(--space-xs);
+			max-width: calc(100vw - 2 * var(--space-md));
+			font-size: var(--text-body);
 		}
 
-		/* Scales with the screen (no token for this): 16px on the smallest
-		   phones up to --text-sm, so a short brand fits next to MAMBA */
-		header.with-brand .lockup {
-			min-width: 0;
-			gap: var(--space-xs);
-			font-size: clamp(var(--text-body), 4.5vw, var(--text-sm));
-		}
-
-		header.with-brand .brand {
-			gap: var(--space-xs);
+		.brand-logo {
+			max-width: none;
+			height: 1.25em;
 		}
 	}
 
@@ -605,9 +600,8 @@
 	@media (max-width: 600px) {
 		/* A centred logo scales with the screen (no token for this): about
 		   22px on a 360px phone up to the normal 36px, so MAMBA (a very wide
-		   font) always keeps a gap to the back and menu buttons. Detail pages
-		   have their own size (see the 900px rules above). */
-		header.centered:not(.with-brand) .lockup {
+		   font) always keeps a gap to the back and menu buttons */
+		header.centered .lockup {
 			font-size: clamp(1.25rem, 6vw, var(--text-logo));
 		}
 
