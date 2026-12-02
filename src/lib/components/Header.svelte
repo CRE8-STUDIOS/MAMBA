@@ -220,11 +220,11 @@
 		white-space: nowrap;
 	}
 
-	/* The Work section you're in (MODELLING, CONTENT CREATION), small and plain */
+	/* The Work section you're in (MODELLING, CONTENT CREATION), small, in
+	   black graffiti above the red WORK */
 	.subtitle-small {
-		font-family: var(--font-body);
+		font-family: var(--font-graffiti);
 		font-size: var(--text-body);
-		letter-spacing: var(--tracking-body);
 		text-transform: uppercase;
 	}
 
