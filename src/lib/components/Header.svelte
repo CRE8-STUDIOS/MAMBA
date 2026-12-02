@@ -5,6 +5,7 @@
   On Portfolio and the Work pages the logo is the page title, centred, with
   the section name under it in red graffiti (see `lockup` below). On a project
   detail page it reads "MAMBA × brand".
+  Every page except home has a back button on the left.
 -->
 
 <script>
@@ -53,9 +54,27 @@
 	const lockup = $derived(lockups[page.route.id] ?? null);
 	const isCentered = $derived(!!lockup || !!brand);
 
+	// Back button: the page one level up in the URL, e.g. /work/modelling/x
+	// → /work/modelling, /work → /. That's where the link goes without
+	// JavaScript or when you opened this page straight from outside the site.
+	const parentPath = $derived(page.url.pathname.replace(/\/[^/]+\/?$/, '') || '/');
+
+	// True once you've moved between pages on this site; then the back button
+	// goes back in the browser history instead, so you land where you were
+	// (the same filter, the same scroll position).
+	let cameFromSite = $state(false);
+
+	function goBack(event) {
+		if (!cameFromSite) return;
+		event.preventDefault();
+		history.back();
+	}
+
 	// Close the menu after moving to another page, so it isn't still open there.
-	afterNavigate(() => {
+	// `from` is empty on the first page you open.
+	afterNavigate(({ from }) => {
 		isOpen = false;
+		if (from) cameFromSite = true;
 	});
 
 	// Spray the menu words each time the menu opens. The cleanup cancels a
@@ -92,6 +111,13 @@
 <svelte:window onkeydown={onKeydown} onclick={onWindowClick} />
 
 <header class:home={isHome} class:centered={isCentered} class:with-brand={!!brand}>
+	{#if !isHome}
+		<!-- Scribbled arrow pointing left, in the style of the menu icon -->
+		<a class="back" href={parentPath} onclick={goBack} aria-label="Back">
+			<span class="back-icon" aria-hidden="true"></span>
+		</a>
+	{/if}
+
 	<div class="lockup">
 		<a class="logo font-display" href="/">
 			<span class="logo-word">MAMBA</span>
@@ -169,6 +195,39 @@
 		min-height: 85px;
 		padding: 0 29px;
 		color: var(--color-text);
+	}
+
+	/* Back button on the left, level with the menu button (same 10px padding
+	   for a bigger tap target, icon at the 29px page edge). The scribbled
+	   arrow from the project cards, turned to point left; drawn as a mask so
+	   it takes the text colour. */
+	.back {
+		position: absolute;
+		z-index: 1;
+		top: 50%;
+		left: 19px;
+		padding: 10px;
+		translate: 0 -50%;
+		transition: opacity var(--duration) var(--ease-out);
+	}
+
+	.back:hover {
+		opacity: 0.6;
+	}
+
+	.back-icon {
+		display: block;
+		width: var(--space-lg);
+		aspect-ratio: 1;
+		background-color: currentColor;
+		mask: url('/icons/arrow-right.svg') center / contain no-repeat;
+		scale: -1 1;
+	}
+
+	/* Pages with the logo on the left: it moves over to make room for the
+	   back button (button width + a gap) */
+	header:not(.centered, .home) {
+		padding-left: calc(29px + var(--space-lg) + var(--space-sm));
 	}
 
 	/* Home: float over the hero video in white */
@@ -487,6 +546,7 @@
 		   the button (114px = the button's width plus its right offset) */
 		header.with-brand {
 			justify-content: flex-start;
+			padding-left: calc(29px + var(--space-lg) + var(--space-sm));
 			padding-right: 114px;
 		}
 
