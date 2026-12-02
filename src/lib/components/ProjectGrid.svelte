@@ -4,8 +4,8 @@
   view can be shared; "All" links back to the page without a param.
   Top: the filters on the left, the active filter's name very big on the
   right. Below: the projects as portrait cards, two per row.
-  `poster`: the cards look like printed paper posters pasted on a wall
-  (used on content creation).
+  `poster`: the cards get poster corners, taped at the top left and peeling
+  at the top right (used on content creation).
 -->
 
 <script>
@@ -267,82 +267,83 @@
 	}
 
 	/* ---- Poster cards (content creation) ----
-	   Each card is a printed poster: paper around the photo with the title
-	   printed at the bottom, paper grain and a fold over the whole print, a
-	   slight tilt and a shadow as if it's pasted on a wall. `rotate` and
-	   `translate` are used instead of transform, so they don't clash with
-	   the fade-in (reveal), which uses transform. */
-	.poster {
-		row-gap: var(--space-xl);
+	   The photo card stays the same; the corners make it a poster stuck on
+	   a wall: a strip of tape over the top-left corner and the top-right
+	   corner peeling off. Hovering peels it a bit further. */
+
+	/* How far the corner is folded; registered so it can be animated */
+	@property --peel {
+		syntax: '<length>';
+		inherits: true;
+		initial-value: 0px;
 	}
 
-	/* Off-white paper (no token: a warm white so it reads as paper, not screen) */
+	/* The card is cut diagonally at the top right, where the corner has
+	   folded away (36px and 64px: no tokens this size) */
 	.poster .card {
+		--peel: 36px;
 		overflow: visible;
-		background-color: #f3efe6;
-		box-shadow: var(--shadow-card);
-		rotate: -1.2deg;
-		transition:
-			rotate var(--duration) var(--ease-out),
-			translate var(--duration) var(--ease-out);
+		clip-path: polygon(0 0, calc(100% - var(--peel)) 0, 100% var(--peel), 100% 100%, 0 100%);
+		transition: --peel var(--duration) var(--ease-out);
 	}
 
-	/* Every poster hangs a bit differently */
-	.poster li:nth-child(2n) .card {
-		rotate: 0.9deg;
+	.poster .card:hover,
+	.poster .card:focus-visible {
+		--peel: 64px;
 	}
 
-	.poster li:nth-child(3n) .card {
-		rotate: -0.4deg;
-	}
-
-	.poster li:nth-child(5n) .card {
-		rotate: 1.5deg;
-	}
-
-	/* Paper margin around the photo, wider at the bottom for the title */
-	.poster .photo {
-		inset: var(--space-sm) var(--space-sm) var(--space-2xl);
-	}
-
-	/* Title printed on the paper under the photo, arrow next to it */
-	.poster .card-title {
-		top: auto;
-		bottom: var(--space-md);
-		right: calc(var(--space-lg) + var(--space-md));
-		color: var(--color-black);
-	}
-
-	.poster .arrow {
-		bottom: var(--space-sm);
-		background-color: var(--color-black);
-	}
-
-	/* Paper on top of everything: fine grain (SVG noise, multiplied so it
-	   only darkens) and a soft fold across the middle, like a poster that
-	   was folded once */
+	/* The folded-over flap: the grey back of the paper, lighter towards the
+	   fold, with a soft shadow on the photo underneath */
 	.poster .card::after {
 		content: '';
 		position: absolute;
-		inset: 0;
-		pointer-events: none;
-		background-image:
-			linear-gradient(
-				90deg,
-				transparent 49.2%,
-				rgb(0 0 0 / 0.08) 49.8%,
-				rgb(255 255 255 / 0.18) 50.4%,
-				transparent 51.2%
-			),
-			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.4 0 0 0 0 0.32 0 0 0 0.35 0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23p)'/%3E%3C/svg%3E");
-		mix-blend-mode: multiply;
+		top: 0;
+		right: 0;
+		width: var(--peel);
+		height: var(--peel);
+		background: linear-gradient(
+			to bottom left,
+			transparent 50%,
+			var(--color-grey-dark) 50%,
+			var(--color-grey-light) 100%
+		);
+		box-shadow: -3px 3px 6px rgb(0 0 0 / 0.25);
+		clip-path: polygon(0 0, 100% 100%, 0 100%, 0 0);
 	}
 
-	/* Hover: the poster straightens and lifts a little off the wall */
-	.poster .card:hover,
-	.poster .card:focus-visible {
-		rotate: 0deg;
-		translate: 0 calc(var(--space-xs) * -1);
+	/* Tape over the top-left corner: a see-through off-white strip (raw
+	   colour: tape, no token) with torn ends. Sits outside the card's clip,
+	   so it's drawn on the list item instead. */
+	.poster li {
+		position: relative;
+	}
+
+	.poster li::before {
+		content: '';
+		position: absolute;
+		top: calc(var(--space-sm) * -0.5);
+		left: calc(var(--space-md) * -1);
+		z-index: 1;
+		width: var(--space-2xl);
+		height: var(--space-md);
+		background-color: rgb(240 236 225 / 0.75);
+		box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
+		rotate: -38deg;
+		translate: 0 var(--space-sm);
+		/* Torn ends: a few zig-zag points on the left and right edge */
+		clip-path: polygon(
+			4% 0,
+			96% 0,
+			100% 20%,
+			97% 45%,
+			100% 70%,
+			96% 100%,
+			4% 100%,
+			0 80%,
+			3% 55%,
+			0 30%
+		);
+		pointer-events: none;
 	}
 
 	.empty {
@@ -362,11 +363,6 @@
 		.filter,
 		.poster .card {
 			transition: none;
-		}
-
-		.poster .card:hover,
-		.poster .card:focus-visible {
-			translate: none;
 		}
 
 		.card:hover img,
