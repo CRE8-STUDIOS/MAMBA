@@ -127,6 +127,8 @@ export function getProjects({ category, type } = {}) {
 
 // One published project with its gallery (sorted). Filtering on category too
 // means /work/modelling/cold-culture is a 404, not the content creation project.
+// Selects every column on purpose, so hero_url, hero_type and each image's
+// media_type come through for the detail page without listing them here.
 export function getProjectBySlug(slug, category) {
 	return request(
 		'getProjectBySlug',

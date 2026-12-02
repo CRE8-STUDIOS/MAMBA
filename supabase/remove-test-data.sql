@@ -24,3 +24,12 @@ update public.profile set
   bio = null,
   headshot_url = null
 where bio like 'Test bio.%';
+
+/* The test projects; their gallery photos go with them */
+delete from public.projects where description like 'Test project.%';
+
+/* The test backgrounds of the /work panels (only when still a test photo) */
+update public.profile set work_modelling_cover_url = null
+where work_modelling_cover_url like '%/magazine/test/%';
+update public.profile set work_content_cover_url = null
+where work_content_cover_url like '%/magazine/test/%';

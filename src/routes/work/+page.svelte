@@ -1,12 +1,153 @@
 <!--
   Work choice page (/work).
-  Two big panels: MODEL on the left, CONTENT CREATION on the right, each linking
-  to its own section. No project data is loaded here.
+  Two big photo panels covering the whole screen: MODEL on the left,
+  CONTENT CREATION on the right, each one a link to its own section. The
+  background photos come from the profile (loaded once in +layout.server.js);
+  without a photo a panel is plain light grey. With a mouse the words only
+  show on hover, over a darkened photo.
 -->
 
-<h1>Work</h1>
+<script>
+	let { data } = $props();
 
-<nav aria-label="Work sections">
-	<a href="/work/modelling">Model</a>
-	<a href="/work/content-creation">Content creation</a>
+	// The two sections, with their background photo from the profile
+	const panels = $derived([
+		{ href: '/work/modelling', label: 'Model', image: data.profile?.work_modelling_cover_url },
+		{
+			href: '/work/content-creation',
+			label: 'Content creation',
+			image: data.profile?.work_content_cover_url
+		}
+	]);
+</script>
+
+<svelte:head>
+	<title>Work · MAMBA</title>
+	<meta name="description" content="Modelling and content creation work by MAMBA." />
+</svelte:head>
+
+<!-- The header shows WORK as the visible title; this one is for screen readers -->
+<h1 class="visually-hidden">Work</h1>
+
+<nav class="panels" aria-label="Work sections">
+	{#each panels as panel (panel.href)}
+		<a class="panel" href={panel.href}>
+			{#if panel.image}
+				<!-- Decorative: the word on the panel is the link text -->
+				<img src={panel.image} alt="" fetchpriority="high" decoding="async" />
+			{/if}
+			<span class="label font-graffiti">{panel.label}</span>
+		</a>
+	{/each}
 </nav>
+
+<style>
+	/* The two photos cover the whole screen, edge to edge. The negative
+	   margin pulls them up behind the header (85px = header height), which
+	   has no background, so the logo and menu sit on top of the photos. */
+	.panels {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		height: 100svh;
+		min-height: 420px;
+		margin-top: -85px;
+	}
+
+	/* The whole panel is the link; the photo fills it behind the word */
+	.panel {
+		position: relative;
+		display: grid;
+		place-items: center;
+		overflow: hidden;
+		background-color: var(--color-grey-light);
+	}
+
+	.panel img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform var(--duration) var(--ease-out);
+	}
+
+	/* Shadow over the photo, so the white word on top can be read.
+	   (0.45 black: no token for an overlay) */
+	.panel::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background-color: rgb(0 0 0 / 0.45);
+		transition: opacity var(--duration) var(--ease-out);
+	}
+
+	/* Big graffiti word in white, scaling with the screen (from --text-xl up
+	   to 128px). Above the shadow. */
+	.label {
+		position: relative;
+		z-index: 1;
+		padding: var(--space-sm);
+		font-size: clamp(var(--text-xl), 7vw, 8rem);
+		line-height: var(--leading-tight);
+		text-align: center;
+		text-transform: uppercase;
+		color: var(--color-text-inverse);
+		transition:
+			opacity var(--duration) var(--ease-out),
+			translate var(--duration) var(--ease-out);
+	}
+
+	/* With a mouse: only the photos show. Hovering (or keyboard focus)
+	   darkens that photo, zooms it a little and brings its word in.
+	   Touch screens can't hover, and on phone-sized screens the panels are
+	   stacked, so there the shadow and words always show. */
+	@media (hover: hover) and (min-width: 701px) {
+		.panel:not(:hover, :focus-visible)::after,
+		.panel:not(:hover, :focus-visible) .label {
+			opacity: 0;
+		}
+	}
+
+	/* With a mouse, the word also rises a little as it appears */
+	@media (hover: hover) and (min-width: 701px) and (prefers-reduced-motion: no-preference) {
+		.panel:not(:hover, :focus-visible) .label {
+			translate: 0 var(--space-sm);
+		}
+	}
+
+	.panel:hover img,
+	.panel:focus-visible img {
+		transform: scale(1.04);
+	}
+
+	/* Pressing a panel: the photo eases back a touch, like pushing a button */
+	.panel:active img {
+		transform: scale(1.01);
+	}
+
+	.panel:focus-visible {
+		outline: 3px solid var(--color-accent);
+		outline-offset: -3px;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.panel::after,
+		.panel img,
+		.label {
+			transition: none;
+		}
+
+		.panel:hover img,
+		.panel:focus-visible img {
+			transform: none;
+		}
+	}
+
+	/* Phones and small tablets: the panels stack, each about half the screen */
+	@media (max-width: 700px) {
+		.panels {
+			grid-template-columns: 1fr;
+			grid-template-rows: 1fr 1fr;
+		}
+	}
+</style>

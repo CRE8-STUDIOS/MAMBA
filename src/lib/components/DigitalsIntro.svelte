@@ -1,6 +1,6 @@
 <!--
   Top of the Digitals page: portrait on the left; name, measurements, bio and
-  links on the right. On phones it stacks: name, portrait, then the rest.
+  links on the right. On phones it stacks: portrait, name, then the rest.
 -->
 
 <script>
@@ -47,8 +47,10 @@
 						class="label"
 						{href}
 						target={external ? '_blank' : undefined}
-						rel={external ? 'noopener' : undefined}>{label}</a
+						rel={external ? 'noopener' : undefined}
 					>
+						{label}
+					</a>
 				{/each}
 			</nav>
 		</div>
@@ -227,7 +229,7 @@
 		}
 	}
 
-	/* Phones: one column, name above the portrait on one line */
+	/* Phones: one column, name under the portrait on one line */
 	@media (max-width: 600px) {
 		.split {
 			grid-template-columns: 1fr;
@@ -239,7 +241,6 @@
 		}
 
 		h1 {
-			order: -1;
 			font-size: clamp(2rem, 9vw, 3rem);
 		}
 

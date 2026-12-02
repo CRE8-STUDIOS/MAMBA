@@ -1,5 +1,6 @@
 // Spray paint for the menu: the nozzle path over the menu words, the drips and
-// the animation that sprays the words when the menu opens.
+// the animation that sprays the words when the menu opens. Also sprayWord(),
+// which sprays the big filter name on the Work grids.
 // Plain canvas + CSS masks, no libraries. Coordinates are CSS px relative to
 // the top-left corner of the menu card.
 
@@ -158,5 +159,130 @@ export function paintMenu({ canvas, card, links, painter, reducedMotion }) {
 	return () => {
 		cancelAnimationFrame(frame);
 		reset();
+	};
+}
+
+// ---------------------------------------------------------------------------
+// Spraying one big word (the active filter name on the Work grids)
+// ---------------------------------------------------------------------------
+
+const SPRAY_WORD_MS = 850; // the nozzle crossing the whole word
+const SPRAY_DRIP_MS = 300; // drips growing afterwards
+
+// Random number around 0 that follows a bell curve (most dots near the
+// middle of the spray, fewer further out), like a real spray can
+const gauss = () =>
+	Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(Math.PI * 2 * Math.random());
+
+// Svelte action on a wrapper around the word: <div use:sprayWord><p>WORD</p></div>.
+// The word is revealed behind a nozzle moving left→right (through its --reveal
+// CSS variable, the same spray mask as the menu words), while a canvas around
+// it gets the overspray: a cloud of fine dots in the word's colour following
+// the nozzle, then two drips. The canvas sits next to the word, not in it, so
+// the word's mask doesn't hide the overspray.
+// Without JavaScript or with reduced motion the word just shows.
+export function sprayWord(node) {
+	if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+	const word = node.firstElementChild;
+	if (!word) return;
+
+	const style = getComputedStyle(word);
+	const fontSize = parseFloat(style.fontSize);
+	const box = node.getBoundingClientRect();
+
+	// One box per line of text (a long word can wrap on phones)
+	const range = document.createRange();
+	range.selectNodeContents(word);
+	const pad = fontSize * 0.6; // room around the word for overspray and drips
+	const lines = [...range.getClientRects()].map((rect) => ({
+		left: rect.left - box.left + pad,
+		right: rect.right - box.left + pad,
+		y: rect.top - box.top + rect.height / 2 + pad
+	}));
+	if (!lines.length) return;
+
+	// Canvas over the wrapper plus the padding, sharp on retina screens
+	const canvas = document.createElement('canvas');
+	const width = box.width + pad * 2;
+	const height = box.height + pad * 2;
+	const dpr = Math.min(window.devicePixelRatio || 1, 2);
+	canvas.width = Math.ceil(width * dpr);
+	canvas.height = Math.ceil(height * dpr);
+	Object.assign(canvas.style, {
+		position: 'absolute',
+		left: `${-pad}px`,
+		top: `${-pad}px`,
+		width: `${width}px`,
+		height: `${height}px`,
+		pointerEvents: 'none'
+	});
+	canvas.setAttribute('aria-hidden', 'true');
+	node.append(canvas);
+
+	const ctx = canvas.getContext('2d');
+	ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+	ctx.fillStyle = style.color;
+
+	const drips = planDrips(lines, fontSize);
+	word.style.setProperty('--reveal', '0%');
+
+	let frame;
+	let sprayed = 0;
+	let dripped = 0;
+	const start = performance.now();
+
+	// How many dots per spray step. Set for the big desktop word (128px);
+	// a smaller word covers less area, so it gets fewer dots, or the
+	// overspray would bury the letters on phones
+	const dots = Math.max(2, Math.round(26 * (fontSize / 128) ** 2));
+
+	// Fine dots around the nozzle: most land on the letters, the rest is the
+	// overspray that stays around them
+	function spray(x, y) {
+		for (let i = 0; i < dots; i++) {
+			const size = 0.6 + Math.random() * 1.4;
+			ctx.globalAlpha = 0.2 + Math.random() * 0.45;
+			ctx.fillRect(x + gauss() * fontSize * 0.18, y + gauss() * fontSize * 0.32, size, size);
+		}
+		ctx.globalAlpha = 1;
+	}
+
+	function tick(now) {
+		// The frame time can be a little before `start`, so keep it ≥ 0
+		const elapsed = Math.max(0, Math.min(now - start, SPRAY_WORD_MS + SPRAY_DRIP_MS));
+		const k = Math.min(1, elapsed / SPRAY_WORD_MS);
+
+		word.style.setProperty('--reveal', `${k * 140}%`);
+
+		// Spray along the path covered since the last frame, in small steps so
+		// fast frames still leave an even trail. Lines are sprayed one after
+		// the other, each getting an equal share of the time.
+		const steps = Math.ceil((k - sprayed) * 120);
+		for (let s = 1; s <= steps; s++) {
+			const t = sprayed + ((k - sprayed) * s) / steps;
+			const index = Math.min(lines.length - 1, Math.floor(t * lines.length));
+			const line = lines[index];
+			const local = t * lines.length - index;
+			spray(line.left + (line.right - line.left) * local, line.y);
+		}
+		sprayed = k;
+
+		// Drips run down once the word is done
+		const drip = Math.min(1, Math.max(0, (elapsed - SPRAY_WORD_MS) / SPRAY_DRIP_MS));
+		if (drip > dripped) {
+			drawDrips(ctx, drips, dripped, drip);
+			dripped = drip;
+		}
+
+		if (drip < 1) frame = requestAnimationFrame(tick);
+		else word.style.removeProperty('--reveal');
+	}
+
+	frame = requestAnimationFrame(tick);
+	return {
+		destroy() {
+			cancelAnimationFrame(frame);
+			canvas.remove();
+		}
 	};
 }

@@ -69,6 +69,8 @@ create table if not exists public.profile (
   hero_media_url  text,   -- video for the home hero
   hero_poster_url text,   -- still image shown while the hero video loads
   menu_character_url text, -- spray-painting character in the menu (every page); empty = none
+  work_modelling_cover_url text, -- background of the MODEL panel on /work; empty = light grey
+  work_content_cover_url   text, -- background of the CONTENT CREATION panel on /work; empty = light grey
   instagram_url   text,
   tiktok_url      text,
 
@@ -94,6 +96,8 @@ begin
   end if;
 end $$;
 alter table public.profile add column if not exists menu_character_url text;
+alter table public.profile add column if not exists work_modelling_cover_url text;
+alter table public.profile add column if not exists work_content_cover_url text;
 
 -- Guarantees the table can only ever hold ONE row: every row would have the
 -- same value (true) in this index, so a second insert fails.
@@ -148,6 +152,12 @@ create table if not exists public.projects (
   cover_image_url  text,
   description      text,
 
+  -- Big landscape image or video at the top of the detail page.
+  -- Empty hero_url = the detail page uses cover_image_url instead.
+  hero_url         text,
+  hero_type        text not null default 'image'
+                   check (hero_type in ('image', 'video')),
+
   -- Background colour of the detail page. Defaults to the brand brown.
   theme_color      text not null default '#33240f'
                    check (theme_color ~ '^#[0-9a-fA-F]{6}$'),
@@ -169,6 +179,14 @@ create table if not exists public.projects (
 
 comment on table public.projects is
   'All work. Only rows with is_published = true are visible to the public site.';
+
+-- Columns added after the first version (see migrations/20261202120000_work_pages.sql),
+-- so a database created earlier gets them too.
+alter table public.projects add column if not exists hero_url text;
+alter table public.projects add column if not exists hero_type text not null default 'image';
+alter table public.projects drop constraint if exists projects_hero_type_check;
+alter table public.projects add constraint projects_hero_type_check
+  check (hero_type in ('image', 'video'));
 
 -- Work pages sort by sort_order and filter by category/type.
 create index if not exists projects_sort_order_idx
@@ -193,8 +211,18 @@ create table if not exists public.project_images (
 
   image_url   text not null,
   alt_text    text not null default '',
-  sort_order  integer not null default 0
+  sort_order  integer not null default 0,
+
+  -- What image_url is; videos play muted and looping on the detail page
+  media_type  text not null default 'image'
+              check (media_type in ('image', 'video'))
 );
+
+-- Added after the first version, so a database created earlier gets it too.
+alter table public.project_images add column if not exists media_type text not null default 'image';
+alter table public.project_images drop constraint if exists project_images_media_type_check;
+alter table public.project_images add constraint project_images_media_type_check
+  check (media_type in ('image', 'video'));
 
 comment on table public.project_images is
   'Gallery images for one project''s detail page.';
