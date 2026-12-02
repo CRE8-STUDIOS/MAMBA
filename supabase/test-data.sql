@@ -95,3 +95,48 @@ cross join (
 ) as g (f, n)
 where pr.description like 'Test project.%'
   and not exists (select 1 from public.project_images i where i.project_id = pr.id);
+
+/* Three test content creation projects, so that grid and its filters have
+   content too. Same "Test project." description, so they get removed with
+   the others. */
+insert into public.projects
+  (slug, title, category, type, brand_name, cover_image_url, description, theme_color, is_published, sort_order)
+select
+  p.slug, p.title, 'content_creation', p.type, p.brand,
+  'https://ivbqqemouzzipxkpputf.supabase.co/storage/v1/object/public/magazine/test/' || p.cover,
+  'Test project. Placeholder text to show how a project description looks next to the first photo on the detail page.
+
+A second paragraph of test text, to show the space between paragraphs.',
+  p.color, true, p.n
+from (
+  values
+    ('test-cold-culture', 'COLD CULTURE', 'brand', 'COLD CULTURE', 'test-photo-3.jpg', '#7ed3d6', 1),
+    ('test-city-nights', 'CITY NIGHTS', 'concept', 'MAMBA', 'test-photo-1.jpg', '#111111', 2),
+    ('test-summer-drop', 'SUMMER DROP', 'brand', 'TEST BRAND', 'test-photo-2.jpg', '#fff05a', 3)
+) as p (slug, title, type, brand, cover, color, n)
+on conflict (slug) do nothing;
+
+/* Gallery for the new test projects (same rule as above: only when empty) */
+insert into public.project_images (project_id, image_url, alt_text, sort_order)
+select pr.id, 'https://ivbqqemouzzipxkpputf.supabase.co/storage/v1/object/public/magazine/test/' || g.f, 'Test photo', g.n
+from public.projects pr
+cross join (
+  values ('test-photo-2.jpg', 1), ('test-photo-3.jpg', 2), ('test-photo-1.jpg', 3), ('test-photo-2.jpg', 4), ('test-photo-3.jpg', 5)
+) as g (f, n)
+where pr.description like 'Test project.%'
+  and not exists (select 1 from public.project_images i where i.project_id = pr.id);
+
+/* Videos, reusing the home page video: PUMA X HORATI gets a video hero, and
+   CITY NIGHTS gets a video in its gallery */
+update public.projects set
+  hero_url = (select hero_media_url from public.profile limit 1),
+  hero_type = 'video'
+where slug = 'puma-x-horati' and description like 'Test project.%' and hero_url is null;
+
+insert into public.project_images (project_id, image_url, alt_text, sort_order, media_type)
+select pr.id, pf.hero_media_url, 'Test video', 6, 'video'
+from public.projects pr
+cross join (select hero_media_url from public.profile limit 1) pf
+where pr.slug = 'test-city-nights'
+  and pf.hero_media_url is not null
+  and not exists (select 1 from public.project_images i where i.project_id = pr.id and i.media_type = 'video');
