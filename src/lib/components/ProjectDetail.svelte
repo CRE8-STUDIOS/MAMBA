@@ -110,16 +110,24 @@
 </article>
 
 <style>
+	/* --pad-top / --pad-x are the page padding; the hero uses them to
+	   stretch past it */
 	article {
+		--pad-top: var(--space-lg);
+		--pad-x: var(--page-gutter);
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-lg);
-		padding: var(--space-lg) var(--page-gutter) var(--space-2xl);
+		padding: var(--pad-top) var(--pad-x) var(--space-2xl);
 	}
 
-	/* Landscape hero across the full content width */
+	/* Landscape hero edge to edge: it stretches past the page padding on
+	   both sides and runs up behind the header (85px = header height), which
+	   has no background, so the logo and menu sit on top of the photo */
 	.hero {
 		aspect-ratio: 16 / 9;
+		min-height: 60svh;
+		margin: calc((var(--pad-top) + 85px) * -1) calc(var(--pad-x) * -1) 0;
 		overflow: hidden;
 		background-color: var(--color-surface);
 	}
@@ -175,8 +183,10 @@
 	/* Phones: everything in one column, the description under the first photo */
 	@media (max-width: 700px) {
 		article {
+			--pad-top: var(--space-md);
+			--pad-x: var(--space-md);
 			gap: var(--space-md);
-			padding: var(--space-md) var(--space-md) var(--space-xl);
+			padding-bottom: var(--space-xl);
 		}
 
 		.intro,
