@@ -102,8 +102,8 @@
 		}
 		if (viewOpen) return { s: w / W, tx: 0, ty: 0 };
 		// Closed on narrow screens the cover sits in the middle, with room for
-		// the title above and the button below
-		const s = Math.min((h - 210) / pageH, (w * 0.74) / W);
+		// the title above and the button below, and a bit of wall around it
+		const s = Math.min((h - 300) / pageH, (w * 0.62) / W);
 		return { s, tx: 0, ty: -10 };
 	});
 
