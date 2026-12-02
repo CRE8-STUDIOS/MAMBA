@@ -18,7 +18,7 @@ const DRIP_MS = 180; // drips growing after the last word
 // `lines` are the words' boxes: [{ left, right, y }] with y the vertical middle.
 // Returns { points, duration }: each point has x, y, t (0–1 over the whole
 // animation) and spray (whether paint comes out on the way to that point).
-export function getNozzlePath(lines) {
+function getNozzlePath(lines) {
 	const duration = lines.length * WORD_MS + (lines.length - 1) * MOVE_MS;
 	const points = [];
 	let time = 0;
@@ -33,7 +33,7 @@ export function getNozzlePath(lines) {
 }
 
 // Nozzle position at progress t (0–1), and whether it's spraying there.
-export function pointAt(path, t) {
+function pointAt(path, t) {
 	const { points } = path;
 	let i = 1;
 	while (i < points.length - 1 && points[i].t < t) i++;
@@ -44,7 +44,7 @@ export function pointAt(path, t) {
 }
 
 // How far (0–1) the nozzle has swept across word i after `elapsed` ms.
-export function wordProgress(i, elapsed) {
+function wordProgress(i, elapsed) {
 	return Math.min(1, Math.max(0, (elapsed - i * (WORD_MS + MOVE_MS)) / WORD_MS));
 }
 
@@ -53,7 +53,7 @@ export function wordProgress(i, elapsed) {
 // ---------------------------------------------------------------------------
 
 // Two small drips running down from random letters.
-export function planDrips(lines, fontSize, rand = Math.random) {
+function planDrips(lines, fontSize, rand = Math.random) {
 	return Array.from({ length: 2 }, () => {
 		const line = lines[Math.floor(rand() * lines.length)];
 		const width = line.right - line.left;
@@ -68,7 +68,7 @@ export function planDrips(lines, fontSize, rand = Math.random) {
 
 // Draws the part of each drip between progress `from` and `to` (0–1), so a
 // drip grows frame by frame without painting over itself.
-export function drawDrips(ctx, drips, from, to) {
+function drawDrips(ctx, drips, from, to) {
 	for (const drip of drips) {
 		const top = drip.y + drip.length * from;
 		const bottom = drip.y + drip.length * to;

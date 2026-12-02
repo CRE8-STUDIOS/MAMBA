@@ -37,7 +37,6 @@
     --color-grey:       #cacaca;
     --color-grey-dark:  #a4a4a4;
     --color-red:        #960000;
-    --color-brown:      #33240f;
   
     /* Roles */
     --color-bg:           var(--color-grey);       /* page background */
@@ -86,7 +85,6 @@
   
     /* EFFECTS */
   
-    --shadow-card: 0 10px 10px rgb(0 0 0 / 0.56);
     --ease-out:    cubic-bezier(0.22, 1, 0.36, 1);
     --duration:    0.4s;
   }
@@ -154,16 +152,6 @@
   .font-graffiti {
     font-family: var(--font-graffiti);
     letter-spacing: 0;
-  }
-  
-  .text-accent  { color: var(--color-accent); }
-  .text-inverse { color: var(--color-text-inverse); }
-  .text-muted   { color: var(--color-text-muted); }
-  
-  .container {
-    max-width: var(--page-max);
-    margin-inline: auto;
-    padding-inline: var(--page-gutter);
   }
   
   /* Hidden visually, still read by screen readers */

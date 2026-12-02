@@ -17,7 +17,7 @@ const CATEGORY_PATHS = {
 	content_creation: '/work/content-creation'
 };
 
-export function projectUrl(project) {
+function projectUrl(project) {
 	return `${CATEGORY_PATHS[project.category]}/${project.slug}`;
 }
 
@@ -51,17 +51,6 @@ export function getDigitals() {
 	);
 }
 
-export function getPortfolioSpreads() {
-	return request(
-		'getPortfolioSpreads',
-		supabase
-			.from('portfolio_spreads')
-			.select('id, image_url, caption, note, project_id')
-			.order('sort_order'),
-		[]
-	);
-}
-
 // Smaller photos: Supabase resizes a stored photo on the fly and sends it as
 // WebP when the browser can show it (about a third of the size). Takes a
 // public storage URL and the width it is shown at; other URLs stay as they are.
@@ -73,7 +62,7 @@ export function resized(url, width, quality = 75) {
 
 // Public URL of a file in the magazine bucket. Only builds the link, so it
 // works (and costs nothing) even before the file is uploaded.
-export function magazineFileUrl(path) {
+function magazineFileUrl(path) {
 	return supabase.storage.from('magazine').getPublicUrl(path).data.publicUrl;
 }
 
@@ -114,7 +103,7 @@ export async function loadMagazine() {
 
 // Published projects for a grid. The extra is_published filter keeps drafts
 // hidden even for a signed-in user (RLS already hides them from visitors).
-export function getProjects({ category, type } = {}) {
+function getProjects({ category, type } = {}) {
 	let query = supabase
 		.from('projects')
 		.select('id, slug, title, category, type, brand_name, cover_image_url')
@@ -129,7 +118,7 @@ export function getProjects({ category, type } = {}) {
 // means /work/modelling/cold-culture is a 404, not the content creation project.
 // Selects every column on purpose, so hero_url, hero_type and each image's
 // media_type come through for the detail page without listing them here.
-export function getProjectBySlug(slug, category) {
+function getProjectBySlug(slug, category) {
 	return request(
 		'getProjectBySlug',
 		supabase
