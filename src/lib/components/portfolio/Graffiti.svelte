@@ -6,9 +6,12 @@
   so it shows around the magazine.
   The words are tilted a little and the strokes wobble, so it looks hand
   sprayed instead of neat. `dim` fades it back while the magazine is open.
+  Every letter stroke plays its own short spray hiss (#lib/sound.js).
 -->
 
 <script>
+	import { spray } from '#lib/sound.js';
+
 	let { phase = 0, dim = false } = $props();
 
 	const RED = '#8B1712';
@@ -152,6 +155,15 @@
 
 	const lettersOn = $derived(phase >= 2);
 	const dripsOn = $derived(phase >= 4);
+
+	// When the letters start, schedule one quiet hiss per stroke, at the same
+	// moment and for as long as that stroke is sprayed
+	$effect(() => {
+		if (!lettersOn) return;
+		for (const word of words) {
+			for (const letter of word.letters) spray(letter.duration, 0.05, letter.delay);
+		}
+	});
 </script>
 
 <!-- Draws one stroke: pathLength 1 makes the dash run from hidden to 0 (drawn).

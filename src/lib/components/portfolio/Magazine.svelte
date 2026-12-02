@@ -15,6 +15,7 @@
 -->
 
 <script>
+	import { flip as flipSound } from '#lib/sound.js';
 	import { onMount } from 'svelte';
 	import { Spring } from 'svelte/motion';
 	import { curl, clampCorner } from '#lib/pageCurl.js';
@@ -219,11 +220,13 @@
 			const i = page;
 			const from = cornerOf(i) ?? rightRest();
 			page += 1;
+			flipSound();
 			moveCorner(i, 'right', from, leftRest());
 		} else if (dir < 0 && page > 0) {
 			const i = page - 1;
 			const from = cornerOf(i) ?? leftRest();
 			page -= 1;
+			flipSound();
 			moveCorner(i, 'left', from, rightRest());
 		}
 	}
@@ -243,7 +246,9 @@
 		const gap = Math.min(120, 720 / from);
 		page = 0;
 		for (let i = 0; i < from; i++) {
-			moveCorner(i, 'left', leftRest(), rightRest(), { ms, wait: (from - 1 - i) * gap });
+			const wait = (from - 1 - i) * gap;
+			flipSound(wait / 1000, 0.08); // quieter: several pages in a row
+			moveCorner(i, 'left', leftRest(), rightRest(), { ms, wait });
 		}
 	}
 
@@ -259,6 +264,9 @@
 		if (flipping || drag || busy) return;
 		flipping = true;
 		resetTilt();
+		// Turning the whole magazine over: two swishes, one per half turn
+		flipSound();
+		flipSound(0.45);
 		const half = reducedMotion ? 0 : 450;
 		const start = performance.now();
 		let swapped = false;
@@ -364,6 +372,7 @@
 		const done = dir > 0 ? from.x < W * 0.5 : from.x > -W * 0.5;
 		if (done) {
 			page += dir;
+			flipSound();
 			moveCorner(i, side, from, dir > 0 ? leftRest() : rightRest(), { ms: TURN_MS * 0.7 });
 		} else {
 			// Back to its resting fold
