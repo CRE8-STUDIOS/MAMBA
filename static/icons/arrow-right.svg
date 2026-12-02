@@ -1,4 +1,13 @@
-<!-- Arrow pointing right, for the round button on a project card. Drawn as a mask, so it takes the text colour. -->
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
-<path d="M4 12h15M13 6l6 6-6 6" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<!-- Round arrow button on a project card: a scribbled circle with an arrow pointing right, roughened with the same "texture" filter as the menu icon (noise displacement). Drawn as a mask, so it takes the text colour. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none">
+<defs>
+<filter id="texture" x="0" y="0" width="48" height="48" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feTurbulence type="fractalNoise" baseFrequency="0.25 0.25" numOctaves="3" seed="6853"/>
+<feDisplacementMap in="SourceGraphic" scale="4" xChannelSelector="R" yChannelSelector="G"/>
+</filter>
+</defs>
+<g filter="url(#texture)" stroke="#000" stroke-linecap="round" stroke-linejoin="round">
+<path d="M24 4.5c11 0 19.5 8.5 19.5 19.3S35 43.5 23.6 43.5 4.5 35 4.6 23.7C4.7 12.6 13 4.3 25.5 4.8" stroke-width="2.5"/>
+<path d="M14 24.3h19.5M27 17.5l6.6 6.8-6.6 6.6" stroke-width="3"/>
+</g>
 </svg>

@@ -228,26 +228,17 @@
 		color: var(--color-text);
 	}
 
-	/* Round outlined button with the arrow; the light fill keeps it readable
-	   on dark photos (0.6 white: no token for this) */
+	/* Round arrow button: a scribbled circle and arrow in the style of the
+	   menu icon. The SVG is a mask, so it's drawn in the text colour. */
 	.arrow {
 		position: absolute;
 		right: var(--space-md);
 		bottom: var(--space-md);
-		width: var(--space-xl);
+		width: var(--space-lg);
 		aspect-ratio: 1;
-		border: 2px solid var(--color-text);
-		border-radius: 50%;
-		background-color: rgb(255 255 255 / 0.6);
-		transition: transform var(--duration) var(--ease-out);
-	}
-
-	.arrow::after {
-		content: '';
-		position: absolute;
-		inset: 30%;
 		background-color: var(--color-text);
 		mask: url('/icons/arrow-right.svg') center / contain no-repeat;
+		transition: transform var(--duration) var(--ease-out);
 	}
 
 	/* Hover or keyboard focus: the photo zooms a little, the arrow nudges right */
