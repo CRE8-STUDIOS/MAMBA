@@ -58,27 +58,23 @@
 	// Pages where the header sits on top of a photo: /work and the detail pages
 	const isOverPhoto = $derived(page.route.id === '/work' || isDetail);
 
-	// Back button: the page one level up in the URL, e.g. /work/modelling/x
-	// → /work/modelling, /work → /. That's where the link goes without
-	// JavaScript or when you opened this page straight from outside the site.
+	// Back button: always one level up in the URL, e.g. a project
+	// (/work/modelling/x) → its overview (/work/modelling) → the choice page
+	// (/work) → home.
 	const parentPath = $derived(page.url.pathname.replace(/\/[^/]+\/?$/, '') || '/');
 
-	// True once you've moved between pages on this site; then the back button
-	// goes back in the browser history instead, so you land where you were
-	// (the same filter, the same scroll position).
-	let cameFromSite = $state(false);
-
-	function goBack(event) {
-		if (!cameFromSite) return;
-		event.preventDefault();
-		history.back();
-	}
+	// The filter you had on the page you came from (e.g. "?type=runway").
+	// Kept when that page is the one the back button leads to, so going back
+	// from a project lands on the overview with the same filter on.
+	let fromSearch = $state('');
+	const backHref = $derived(parentPath + fromSearch);
 
 	// Close the menu after moving to another page, so it isn't still open there.
 	// `from` is empty on the first page you open.
-	afterNavigate(({ from }) => {
+	afterNavigate(({ from, to }) => {
 		isOpen = false;
-		if (from) cameFromSite = true;
+		const parent = to?.url.pathname.replace(/\/[^/]+\/?$/, '') || '/';
+		fromSearch = from && from.url.pathname === parent ? from.url.search : '';
 	});
 
 	// Spray the menu words each time the menu opens. The cleanup cancels a
@@ -122,7 +118,7 @@
 >
 	{#if !isHome}
 		<!-- Scribbled arrow pointing left, in the style of the menu icon -->
-		<a class="back" href={parentPath} onclick={goBack} aria-label="Back">
+		<a class="back" href={backHref} aria-label="Back">
 			<span class="back-icon" aria-hidden="true"></span>
 		</a>
 	{/if}
