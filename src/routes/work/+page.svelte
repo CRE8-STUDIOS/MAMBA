@@ -3,7 +3,8 @@
   Two big photo panels covering the whole screen: MODEL on the left,
   CONTENT CREATION on the right, each one a link to its own section. The
   background photos come from the profile (loaded once in +layout.server.js);
-  without a photo a panel is plain light grey.
+  without a photo a panel is plain light grey. With a mouse the words only
+  show on hover, over a darkened photo.
 -->
 
 <script>
@@ -59,7 +60,6 @@
 		place-items: center;
 		overflow: hidden;
 		background-color: var(--color-grey-light);
-		transition: filter var(--duration) var(--ease-out);
 	}
 
 	.panel img {
@@ -71,27 +71,43 @@
 		transition: transform var(--duration) var(--ease-out);
 	}
 
-	/* Big graffiti word, scaling with the screen (from --text-xl up to 128px) */
+	/* Shadow over the photo, so the white word on top can be read.
+	   (0.45 black: no token for an overlay) */
+	.panel::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background-color: rgb(0 0 0 / 0.45);
+		transition: opacity var(--duration) var(--ease-out);
+	}
+
+	/* Big graffiti word in white, scaling with the screen (from --text-xl up
+	   to 128px). Above the shadow. */
 	.label {
 		position: relative;
+		z-index: 1;
 		padding: var(--space-sm);
 		font-size: clamp(var(--text-xl), 7vw, 8rem);
 		line-height: var(--leading-tight);
 		text-align: center;
 		text-transform: uppercase;
-		color: var(--color-text);
+		color: var(--color-text-inverse);
+		transition: opacity var(--duration) var(--ease-out);
 	}
 
-	/* Hover or keyboard focus: that photo zooms in a little and the other
-	   panel dims, so it's clear which one you're about to open */
+	/* With a mouse: only the photos show. Hovering (or keyboard focus)
+	   darkens that photo, zooms it a little and brings its word in.
+	   Touch screens can't hover, so there the shadow and words always show. */
+	@media (hover: hover) {
+		.panel:not(:hover, :focus-visible)::after,
+		.panel:not(:hover, :focus-visible) .label {
+			opacity: 0;
+		}
+	}
+
 	.panel:hover img,
 	.panel:focus-visible img {
 		transform: scale(1.04);
-	}
-
-	.panels:has(.panel:hover) .panel:not(:hover),
-	.panels:has(.panel:focus-visible) .panel:not(:focus-visible) {
-		filter: brightness(0.75);
 	}
 
 	.panel:focus-visible {
@@ -100,8 +116,9 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.panel,
-		.panel img {
+		.panel::after,
+		.panel img,
+		.label {
 			transition: none;
 		}
 
