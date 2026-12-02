@@ -92,7 +92,9 @@
 		text-align: center;
 		text-transform: uppercase;
 		color: var(--color-text-inverse);
-		transition: opacity var(--duration) var(--ease-out);
+		transition:
+			opacity var(--duration) var(--ease-out),
+			translate var(--duration) var(--ease-out);
 	}
 
 	/* With a mouse: only the photos show. Hovering (or keyboard focus)
@@ -105,9 +107,21 @@
 		}
 	}
 
+	/* With a mouse, the word also rises a little as it appears */
+	@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+		.panel:not(:hover, :focus-visible) .label {
+			translate: 0 var(--space-sm);
+		}
+	}
+
 	.panel:hover img,
 	.panel:focus-visible img {
 		transform: scale(1.04);
+	}
+
+	/* Pressing a panel: the photo eases back a touch, like pushing a button */
+	.panel:active img {
+		transform: scale(1.01);
 	}
 
 	.panel:focus-visible {

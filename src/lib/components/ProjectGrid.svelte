@@ -8,7 +8,10 @@
 
 <script>
 	import { page } from '$app/state';
-	import { reveal } from '#lib/reveal.js';
+	import { flip } from 'svelte/animate';
+	import { fade } from 'svelte/transition';
+	import { cubicOut } from 'svelte/easing';
+	import { reveal, imageFade } from '#lib/reveal.js';
 	import { sprayWord } from '#lib/spray.js';
 
 	let { title, data } = $props();
@@ -33,6 +36,14 @@
 			current: data.type === type
 		}))
 	]);
+
+	// Filter change: cards that stay glide to their new spot (flip) and the
+	// ones that drop out fade away. Instant with reduced motion. matchMedia
+	// only exists in the browser, so the server renders without motion.
+	const reduced =
+		typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const glide = { duration: reduced ? 0 : 450, easing: cubicOut };
+	const leave = { duration: reduced ? 0 : 150 };
 
 	// Unique id for the underline's SVG filter, so it can't clash with another
 	const uid = $props.id();
@@ -109,12 +120,18 @@
 {#if data.projects.length}
 	<ul class="grid">
 		{#each data.projects as project, i (project.id)}
-			<li>
+			<li animate:flip={glide} out:fade={leave}>
 				<!-- The whole card is the link; neighbours fade in one after the other -->
 				<a class="card" href={project.url} use:reveal={(i % 2) * 120}>
 					{#if project.cover_image_url}
 						<!-- Decorative: the title is the link text -->
-						<img src={project.cover_image_url} alt="" loading="lazy" decoding="async" />
+						<img
+							src={project.cover_image_url}
+							alt=""
+							loading="lazy"
+							decoding="async"
+							use:imageFade
+						/>
 					{/if}
 					<h2 class="card-title font-graffiti">{project.title}</h2>
 					<span class="arrow" aria-hidden="true"></span>
@@ -149,11 +166,19 @@
 		font-size: var(--text-lg);
 		line-height: 1.2;
 		text-transform: uppercase;
-		transition: opacity var(--duration) var(--ease-out);
+	}
+
+	/* Hover: the word turns red and slides a little to the right, as if
+	   it's about to be picked */
+	.filter {
+		transition:
+			color var(--duration) var(--ease-out),
+			translate var(--duration) var(--ease-out);
 	}
 
 	.filter:not([aria-current]):hover {
-		opacity: 0.55;
+		color: var(--color-accent);
+		translate: var(--space-xs) 0;
 	}
 
 	.filter:focus-visible {
@@ -307,6 +332,25 @@
 		transform: translateX(var(--space-xs));
 	}
 
+	/* The title lifts a little on hover; the whole card gives slightly when
+	   pressed, like a button */
+	.card-title {
+		transition: translate var(--duration) var(--ease-out);
+	}
+
+	.card:hover .card-title,
+	.card:focus-visible .card-title {
+		translate: 0 calc(var(--space-xs) * -0.5);
+	}
+
+	.card {
+		transition: scale 0.15s var(--ease-out);
+	}
+
+	.card:active {
+		scale: 0.985;
+	}
+
 	.card:focus-visible {
 		outline: 3px solid var(--color-accent);
 		outline-offset: 3px;
@@ -339,6 +383,20 @@
 		.card:hover .arrow,
 		.card:focus-visible .arrow {
 			transform: none;
+		}
+
+		.filter,
+		.card,
+		.card-title {
+			transition: none;
+		}
+
+		.filter:not([aria-current]):hover,
+		.card:hover .card-title,
+		.card:focus-visible .card-title,
+		.card:active {
+			translate: none;
+			scale: none;
 		}
 	}
 

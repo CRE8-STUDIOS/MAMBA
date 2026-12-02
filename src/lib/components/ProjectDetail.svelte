@@ -9,6 +9,7 @@
 
 <script>
 	import { isHex, isDark } from '#lib/color.js';
+	import { reveal, imageFade } from '#lib/reveal.js';
 
 	let { project } = $props();
 
@@ -66,12 +67,13 @@
 
 <!-- One photo or video from the gallery. Videos play muted on a loop, like a
      moving photo; `playsinline` keeps iPhones from opening them full screen. -->
-{#snippet media(item, extraClass = '')}
-	<div class="frame {extraClass}">
+{#snippet media(item, extraClass = '', delay = 0)}
+	<!-- Fades up into place as you scroll to it -->
+	<div class="frame {extraClass}" use:reveal={delay}>
 		{#if item.media_type === 'video'}
 			<video src={item.image_url} autoplay muted loop playsinline preload="metadata"></video>
 		{:else}
-			<img src={item.image_url} alt={item.alt_text} loading="lazy" decoding="async" />
+			<img src={item.image_url} alt={item.alt_text} loading="lazy" decoding="async" use:imageFade />
 		{/if}
 	</div>
 {/snippet}
@@ -86,7 +88,7 @@
 				<video src={hero.src} poster={project.cover_image_url} autoplay muted loop playsinline
 				></video>
 			{:else}
-				<img src={hero.src} alt="" fetchpriority="high" decoding="async" />
+				<img src={hero.src} alt="" fetchpriority="high" decoding="async" use:imageFade />
 			{/if}
 
 			{#if hasMore}
@@ -103,7 +105,7 @@
 		<div class="intro" id="more">
 			{#if first}{@render media(first)}{/if}
 			{#if paragraphs.length}
-				<div class="description">
+				<div class="description" use:reveal={120}>
 					{#each paragraphs as text, i (i)}<p>{text}</p>{/each}
 				</div>
 			{/if}
@@ -115,7 +117,12 @@
 		<div class="gallery" id={first || paragraphs.length ? undefined : 'more'}>
 			{#each rest as item, i (item.id)}
 				<!-- With an odd number, the last one gets the whole row -->
-				{@render media(item, rest.length % 2 === 1 && i === rest.length - 1 ? 'wide' : '')}
+				<!-- Second photo of each pair fades in a moment after the first -->
+				{@render media(
+					item,
+					rest.length % 2 === 1 && i === rest.length - 1 ? 'wide' : '',
+					(i % 2) * 120
+				)}
 			{/each}
 		</div>
 	{/if}
