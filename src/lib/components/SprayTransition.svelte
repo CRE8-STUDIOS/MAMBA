@@ -13,6 +13,7 @@
 <script>
 	import { beforeNavigate, onNavigate } from '$app/navigation';
 	import { onMount } from 'svelte';
+	import * as sound from '#lib/sound.js';
 
 	// How long the whole spray and the fade out take (ms). The new page loads
 	// while the spray runs, so most of this time isn't extra waiting.
@@ -209,6 +210,9 @@
 		fading = false;
 		claimed = false;
 		current = spray(id).catch(() => {});
+		// Shake the can, then the hiss for as long as the screen is sprayed
+		sound.rattle();
+		sound.spray(COVER_MS / 1000, 0.12, 0.2);
 		current
 			.then(() => wait(4000))
 			.then(() => {
