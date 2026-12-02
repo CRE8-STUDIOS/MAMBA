@@ -4,13 +4,15 @@
   view can be shared; "All" links back to the page without a param.
   Top: the filters on the left, the active filter's name very big on the
   right. Below: the projects as portrait cards, two per row.
+  `poster`: the cards look like printed paper posters pasted on a wall
+  (used on content creation).
 -->
 
 <script>
 	import { page } from '$app/state';
 	import { reveal } from '#lib/reveal.js';
 
-	let { title, data } = $props();
+	let { title, data, poster = false } = $props();
 
 	const labels = {
 		brand: 'Brands',
@@ -100,15 +102,18 @@
 </div>
 
 {#if data.projects.length}
-	<ul class="grid">
+	<ul class="grid" class:poster>
 		{#each data.projects as project, i (project.id)}
 			<li>
 				<!-- The whole card is the link; neighbours fade in one after the other -->
 				<a class="card" href={project.url} use:reveal={(i % 2) * 120}>
-					{#if project.cover_image_url}
-						<!-- Decorative: the title is the link text -->
-						<img src={project.cover_image_url} alt="" loading="lazy" decoding="async" />
-					{/if}
+					<!-- The photo's own frame, so it can zoom without leaving it -->
+					<span class="photo">
+						{#if project.cover_image_url}
+							<!-- Decorative: the title is the link text -->
+							<img src={project.cover_image_url} alt="" loading="lazy" decoding="async" />
+						{/if}
+					</span>
 					<h2 class="card-title font-graffiti">{project.title}</h2>
 					<span class="arrow" aria-hidden="true"></span>
 				</a>
@@ -209,9 +214,13 @@
 		background-color: var(--color-surface);
 	}
 
-	.card img {
+	.photo {
 		position: absolute;
 		inset: 0;
+		overflow: hidden;
+	}
+
+	.card img {
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
@@ -257,6 +266,85 @@
 		outline-offset: 3px;
 	}
 
+	/* ---- Poster cards (content creation) ----
+	   Each card is a printed poster: paper around the photo with the title
+	   printed at the bottom, paper grain and a fold over the whole print, a
+	   slight tilt and a shadow as if it's pasted on a wall. `rotate` and
+	   `translate` are used instead of transform, so they don't clash with
+	   the fade-in (reveal), which uses transform. */
+	.poster {
+		row-gap: var(--space-xl);
+	}
+
+	/* Off-white paper (no token: a warm white so it reads as paper, not screen) */
+	.poster .card {
+		overflow: visible;
+		background-color: #f3efe6;
+		box-shadow: var(--shadow-card);
+		rotate: -1.2deg;
+		transition:
+			rotate var(--duration) var(--ease-out),
+			translate var(--duration) var(--ease-out);
+	}
+
+	/* Every poster hangs a bit differently */
+	.poster li:nth-child(2n) .card {
+		rotate: 0.9deg;
+	}
+
+	.poster li:nth-child(3n) .card {
+		rotate: -0.4deg;
+	}
+
+	.poster li:nth-child(5n) .card {
+		rotate: 1.5deg;
+	}
+
+	/* Paper margin around the photo, wider at the bottom for the title */
+	.poster .photo {
+		inset: var(--space-sm) var(--space-sm) var(--space-2xl);
+	}
+
+	/* Title printed on the paper under the photo, arrow next to it */
+	.poster .card-title {
+		top: auto;
+		bottom: var(--space-md);
+		right: calc(var(--space-lg) + var(--space-md));
+		color: var(--color-black);
+	}
+
+	.poster .arrow {
+		bottom: var(--space-sm);
+		background-color: var(--color-black);
+	}
+
+	/* Paper on top of everything: fine grain (SVG noise, multiplied so it
+	   only darkens) and a soft fold across the middle, like a poster that
+	   was folded once */
+	.poster .card::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		background-image:
+			linear-gradient(
+				90deg,
+				transparent 49.2%,
+				rgb(0 0 0 / 0.08) 49.8%,
+				rgb(255 255 255 / 0.18) 50.4%,
+				transparent 51.2%
+			),
+			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.4 0 0 0 0 0.32 0 0 0 0.35 0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23p)'/%3E%3C/svg%3E");
+		mix-blend-mode: multiply;
+	}
+
+	/* Hover: the poster straightens and lifts a little off the wall */
+	.poster .card:hover,
+	.poster .card:focus-visible {
+		rotate: 0deg;
+		translate: 0 calc(var(--space-xs) * -1);
+	}
+
 	.empty {
 		padding: var(--space-lg) var(--page-gutter) var(--space-2xl);
 		font-size: var(--text-lg);
@@ -271,8 +359,14 @@
 
 		.card img,
 		.arrow,
-		.filter {
+		.filter,
+		.poster .card {
 			transition: none;
+		}
+
+		.poster .card:hover,
+		.poster .card:focus-visible {
+			translate: none;
 		}
 
 		.card:hover img,
