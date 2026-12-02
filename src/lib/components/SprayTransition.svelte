@@ -41,7 +41,8 @@
 
 	// Random number around 0 that follows a bell curve, so most dots land in
 	// the middle of the spray and fewer towards the edge, like a real can
-	const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(Math.PI * 2 * Math.random());
+	const gauss = () =>
+		Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(Math.PI * 2 * Math.random());
 
 	// Slow at both ends of a row, where the arm turns around
 	const ease = (t) => 0.5 - Math.cos(Math.PI * t) / 2;
@@ -123,7 +124,10 @@
 				const dir = row % 2 === 0 ? local : 1 - local;
 				const wb = wobble[row];
 				const x = -r * 0.4 + dir * (w + r * 0.8);
-				const y = gap * (row + 0.5) + wb.tilt * (dir - 0.5) + wb.amp * Math.sin(dir * wb.freq * Math.PI + wb.phase);
+				const y =
+					gap * (row + 0.5) +
+					wb.tilt * (dir - 0.5) +
+					wb.amp * Math.sin(dir * wb.freq * Math.PI + wb.phase);
 				return { x: x * dpr, y: y * dpr, row };
 			};
 
@@ -205,9 +209,11 @@
 		fading = false;
 		claimed = false;
 		current = spray(id).catch(() => {});
-		current.then(() => wait(4000)).then(() => {
-			if (id === run && !claimed) reset();
-		});
+		current
+			.then(() => wait(4000))
+			.then(() => {
+				if (id === run && !claimed) reset();
+			});
 	});
 
 	// Hold the page switch until the screen is covered (but never longer than
