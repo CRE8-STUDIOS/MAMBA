@@ -96,7 +96,10 @@
 		</ul>
 	</nav>
 
-	<p class="active-label font-graffiti" aria-hidden="true">{activeLabel}</p>
+	<!-- {#key} makes a new element for each filter, so the spray plays again -->
+	{#key activeLabel}
+		<p class="active-label font-graffiti" aria-hidden="true">{activeLabel}</p>
+	{/key}
 </div>
 
 {#if data.projects.length}
@@ -191,6 +194,57 @@
 		color: var(--color-text-muted);
 	}
 
+	/* ---- Spray effect on the big word ----
+	   Same spray mask as the menu words in Header.svelte: --reveal is how far
+	   the paint has got, left to right (0% = nothing, 140% = all painted).
+	   Solid paint up to the edge, plus speckles (SVG noise) that only show in
+	   a band at the edge, which gives the ragged spray-can edge. The word
+	   starts a bit blurry, like fresh mist, and sharpens as it dries.
+	   Without the animation (reduced motion, old browsers) it simply shows. */
+	@property --reveal {
+		syntax: '<percentage>';
+		inherits: false;
+		initial-value: 140%;
+	}
+
+	.active-label {
+		mask-image:
+			linear-gradient(90deg, #000 calc(var(--reveal) - 22%), transparent calc(var(--reveal) - 12%)),
+			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0 0 0 -1'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='discrete' tableValues='0 1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='64' height='64' filter='url(%23n)'/%3E%3C/svg%3E"),
+			linear-gradient(
+				90deg,
+				transparent calc(var(--reveal) - 22%),
+				#000 calc(var(--reveal) - 15%),
+				transparent var(--reveal)
+			);
+		mask-size:
+			100% 100%,
+			64px 64px,
+			100% 100%;
+		mask-composite: add, intersect;
+		animation:
+			spray 0.9s var(--ease-out) both,
+			dry 1.2s var(--ease-out) both;
+	}
+
+	@keyframes spray {
+		from {
+			--reveal: 0%;
+		}
+		to {
+			--reveal: 140%;
+		}
+	}
+
+	@keyframes dry {
+		from {
+			filter: blur(3px);
+		}
+		to {
+			filter: none;
+		}
+	}
+
 	/* ---- Grid: two portrait cards per row ---- */
 	.grid {
 		display: grid;
@@ -264,6 +318,10 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
+		.active-label {
+			animation: none;
+		}
+
 		.underline path {
 			animation: none;
 			stroke-dashoffset: 0;
