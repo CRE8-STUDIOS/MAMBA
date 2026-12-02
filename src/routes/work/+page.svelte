@@ -10,14 +10,10 @@
 <script>
 	let { data } = $props();
 
-	// The two sections, with their background photo from the profile
+	// The two sections, with their background photo (resized in +layout.server.js)
 	const panels = $derived([
-		{ href: '/work/modelling', label: 'Model', image: data.profile?.work_modelling_cover_url },
-		{
-			href: '/work/content-creation',
-			label: 'Content creation',
-			image: data.profile?.work_content_cover_url
-		}
+		{ href: '/work/modelling', label: 'Model', image: data.workCovers.modelling },
+		{ href: '/work/content-creation', label: 'Content creation', image: data.workCovers.content }
 	]);
 </script>
 
@@ -34,7 +30,13 @@
 		<a class="panel" href={panel.href}>
 			{#if panel.image}
 				<!-- Decorative: the word on the panel is the link text -->
-				<img src={panel.image} alt="" fetchpriority="high" decoding="async" />
+				<img
+					src={panel.image.src}
+					srcset={panel.image.srcset}
+					sizes="(max-width: 700px) 100vw, 50vw"
+					alt=""
+					fetchpriority="high"
+				/>
 			{/if}
 			<span class="label font-graffiti">{panel.label}</span>
 		</a>

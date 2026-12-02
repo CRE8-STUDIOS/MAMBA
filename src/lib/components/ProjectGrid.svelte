@@ -129,10 +129,13 @@
 			<li animate:flip={glide} out:fade={leave}>
 				<!-- The whole card is the link; neighbours fade in one after the other -->
 				<a class="card" href={project.url} use:reveal={(i % 2) * 120}>
-					{#if project.cover_image_url}
-						<!-- Decorative: the title is the link text -->
+					{#if project.cover}
+						<!-- Decorative: the title is the link text. Several sizes:
+						     half the screen, or all of it on phones. -->
 						<img
-							src={project.cover_image_url}
+							src={project.cover.src}
+							srcset={project.cover.srcset}
+							sizes="(max-width: 700px) 100vw, 50vw"
 							alt=""
 							loading="lazy"
 							decoding="async"
@@ -374,7 +377,7 @@
 	.empty {
 		padding: var(--space-lg) var(--page-gutter) var(--space-2xl);
 		font-size: var(--text-lg);
-		color: var(--color-text-muted);
+		color: var(--color-text); /* the faded grey is too faint to read here */
 	}
 
 	@media (prefers-reduced-motion: reduce) {

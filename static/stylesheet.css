@@ -37,7 +37,6 @@
     --color-grey:       #cacaca;
     --color-grey-dark:  #a4a4a4;
     --color-red:        #960000;
-    --color-brown:      #33240f;
   
     /* Roles */
     --color-bg:           var(--color-grey);       /* page background */
@@ -86,7 +85,6 @@
   
     /* EFFECTS */
   
-    --shadow-card: 0 10px 10px rgb(0 0 0 / 0.56);
     --ease-out:    cubic-bezier(0.22, 1, 0.36, 1);
     --duration:    0.4s;
   }
@@ -156,16 +154,35 @@
     letter-spacing: 0;
   }
   
-  .text-accent  { color: var(--color-accent); }
-  .text-inverse { color: var(--color-text-inverse); }
-  .text-muted   { color: var(--color-text-muted); }
-  
-  .container {
-    max-width: var(--page-max);
-    margin-inline: auto;
-    padding-inline: var(--page-gutter);
+  /* Keyboard focus: a clear red outline on everything you can tab to.
+     Only for the keyboard (:focus-visible), not for mouse clicks. */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
   }
-  
+
+  /* The skip-to-content target only gets focus to move the reading spot */
+  main:focus {
+    outline: none;
+  }
+
+  /* "Skip to content": hidden until it's reached with Tab, then shown in the
+     top-left corner above everything */
+  .skip-link {
+    position: absolute;
+    top: var(--space-sm);
+    left: var(--space-sm);
+    z-index: 1001;
+    padding: var(--space-xs) var(--space-sm);
+    background-color: var(--color-black);
+    color: var(--color-white);
+    translate: 0 -200%;
+  }
+
+  .skip-link:focus-visible {
+    translate: none;
+  }
+
   /* Hidden visually, still read by screen readers */
   .visually-hidden {
     position: absolute;

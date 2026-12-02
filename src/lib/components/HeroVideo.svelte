@@ -6,6 +6,7 @@
 
 <script>
 	import { onMount } from 'svelte';
+	import { slowConnection } from '#lib/video.js';
 
 	let { src, poster } = $props();
 
@@ -14,12 +15,19 @@
 	let muted = $state(false);
 	let paused = $state(true);
 
+	// The corner button needs JavaScript, so it only shows once it can work
+	let mounted = $state(false);
+
 	// Removes the "first interaction turns sound on" listeners (and on unmount)
 	const unlock = new AbortController();
 
 	onMount(() => {
-		// Reduced motion: no autoplay, the poster stays with a play button instead
-		if (video && !matchMedia('(prefers-reduced-motion: reduce)').matches) playWithSound();
+		mounted = true;
+		// Reduced motion, Data Saver or a very slow connection: no autoplay, the
+		// poster stays with a play button instead (the video downloads nothing
+		// until then: preload="none")
+		const autoplay = !matchMedia('(prefers-reduced-motion: reduce)').matches && !slowConnection();
+		if (video && autoplay) playWithSound();
 		return () => unlock.abort();
 	});
 
@@ -68,6 +76,7 @@
 				{poster}
 				loop
 				playsinline
+				preload="none"
 			></video>
 		{:else if poster}
 			<img src={poster} alt="" />
@@ -76,7 +85,7 @@
 		<div class="overlay"></div>
 	</div>
 
-	{#if src}
+	{#if src && mounted}
 		<button
 			class="sound"
 			type="button"

@@ -6,4 +6,4 @@
 	let { data } = $props();
 </script>
 
-<ProjectDetail project={data.project} />
+<ProjectDetail {...data} />

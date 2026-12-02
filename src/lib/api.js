@@ -17,7 +17,7 @@ const CATEGORY_PATHS = {
 	content_creation: '/work/content-creation'
 };
 
-export function projectUrl(project) {
+function projectUrl(project) {
 	return `${CATEGORY_PATHS[project.category]}/${project.slug}`;
 }
 
@@ -51,29 +51,33 @@ export function getDigitals() {
 	);
 }
 
-export function getPortfolioSpreads() {
-	return request(
-		'getPortfolioSpreads',
-		supabase
-			.from('portfolio_spreads')
-			.select('id, image_url, caption, note, project_id')
-			.order('sort_order'),
-		[]
-	);
-}
-
 // Smaller photos: Supabase resizes a stored photo on the fly and sends it as
 // WebP when the browser can show it (about a third of the size). Takes a
 // public storage URL and the width it is shown at; other URLs stay as they are.
+// resize=contain scales the whole photo down: without it Supabase keeps the
+// original height and crops a narrow strip out of the middle.
 export function resized(url, width, quality = 75) {
 	if (!url || !url.includes('/storage/v1/object/public/')) return url;
 	const base = url.replace('/storage/v1/object/public/', '/storage/v1/render/image/public/');
-	return `${base}${base.includes('?') ? '&' : '?'}width=${width}&quality=${quality}`;
+	return `${base}${base.includes('?') ? '&' : '?'}width=${width}&resize=contain&quality=${quality}`;
+}
+
+// A photo in a few widths for srcset, so each screen downloads the smallest
+// one that is still sharp there (a phone on bad wifi gets a small file).
+// `src` is a middle size for browsers without srcset. URLs that aren't in
+// Supabase storage come back as they are; no URL gives null.
+export function photo(url, widths) {
+	if (!url) return null;
+	if (!url.includes('/storage/v1/object/public/')) return { src: url };
+	return {
+		src: resized(url, widths[Math.floor(widths.length / 2)]),
+		srcset: widths.map((width) => `${resized(url, width)} ${width}w`).join(', ')
+	};
 }
 
 // Public URL of a file in the magazine bucket. Only builds the link, so it
 // works (and costs nothing) even before the file is uploaded.
-export function magazineFileUrl(path) {
+function magazineFileUrl(path) {
 	return supabase.storage.from('magazine').getPublicUrl(path).data.publicUrl;
 }
 
@@ -114,7 +118,7 @@ export async function loadMagazine() {
 
 // Published projects for a grid. The extra is_published filter keeps drafts
 // hidden even for a signed-in user (RLS already hides them from visitors).
-export function getProjects({ category, type } = {}) {
+function getProjects({ category, type } = {}) {
 	let query = supabase
 		.from('projects')
 		.select('id, slug, title, category, type, brand_name, cover_image_url')
@@ -129,7 +133,7 @@ export function getProjects({ category, type } = {}) {
 // means /work/modelling/cold-culture is a 404, not the content creation project.
 // Selects every column on purpose, so hero_url, hero_type and each image's
 // media_type come through for the detail page without listing them here.
-export function getProjectBySlug(slug, category) {
+function getProjectBySlug(slug, category) {
 	return request(
 		'getProjectBySlug',
 		supabase
@@ -152,12 +156,37 @@ export async function loadProjectGrid(category, url) {
 	const param = url.searchParams.get('type');
 	const type = types.includes(param) ? param : null;
 	const projects = await getProjects({ category, type });
-	return { types, type, projects: projects.map((p) => ({ ...p, url: projectUrl(p) })) };
+	return {
+		types,
+		type,
+		// Cards are at most about 700px wide (half the page), so 1400px is
+		// enough for retina screens
+		projects: projects.map((p) => ({
+			...p,
+			url: projectUrl(p),
+			cover: photo(p.cover_image_url, [500, 800, 1100, 1400])
+		}))
+	};
 }
 
-// Shared load for both detail pages: 404 when the slug isn't found in this category.
+// Shared load for both detail pages: 404 when the slug isn't found in this
+// category. Besides the project (the header reads its brand) it hands the page
+// the hero and the gallery ready to show: photos in several sizes, videos as
+// they are (a video can't be resized).
 export async function loadProjectDetail(category, slug) {
 	const project = await getProjectBySlug(slug, category);
 	if (!project) error(404, 'Project not found');
-	return { project };
+
+	const heroIsVideo = project.hero_url && project.hero_type === 'video';
+	const hero = heroIsVideo
+		? { video: project.hero_url, poster: resized(project.cover_image_url, 1600) }
+		: photo(project.hero_url || project.cover_image_url, [800, 1280, 1920, 2560]);
+
+	const media = project.project_images.map((item) =>
+		item.media_type === 'video'
+			? { id: item.id, video: item.image_url, alt: item.alt_text }
+			: { id: item.id, alt: item.alt_text, ...photo(item.image_url, [600, 1000, 1400, 2000]) }
+	);
+
+	return { project, hero, media };
 }

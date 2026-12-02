@@ -13,6 +13,7 @@
 
 <svelte:head>
 	<title>Digitals · MAMBA</title>
+	<meta name="description" content="MAMBA digitals: measurements, sizes and natural photos." />
 </svelte:head>
 
 <DigitalsIntro
