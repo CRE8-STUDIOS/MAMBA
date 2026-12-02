@@ -1,5 +1,5 @@
 <!--
-  Root layout: wraps every page with the site header and the graffiti spray
+  Root layout: wraps every page with the site header and the white spray
   page transition. The header gets the menu character from the profile
   loaded in +layout.server.js.
 -->

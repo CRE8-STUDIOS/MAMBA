@@ -62,6 +62,15 @@ export function getPortfolioSpreads() {
 	);
 }
 
+// Smaller photos: Supabase resizes a stored photo on the fly and sends it as
+// WebP when the browser can show it (about a third of the size). Takes a
+// public storage URL and the width it is shown at; other URLs stay as they are.
+export function resized(url, width, quality = 75) {
+	if (!url || !url.includes('/storage/v1/object/public/')) return url;
+	const base = url.replace('/storage/v1/object/public/', '/storage/v1/render/image/public/');
+	return `${base}${base.includes('?') ? '&' : '?'}width=${width}&quality=${quality}`;
+}
+
 // Public URL of a file in the magazine bucket. Only builds the link, so it
 // works (and costs nothing) even before the file is uploaded.
 export function magazineFileUrl(path) {
@@ -96,7 +105,8 @@ export async function loadMagazine() {
 	const { magazine_pages: rows = [], ...issue } = row;
 	const pages = rows.map(({ image_path, ...page }) => ({
 		...page,
-		src: magazineFileUrl(image_path)
+		// Pages are shown up to about 700px wide, so 1400px stays sharp on retina
+		src: resized(magazineFileUrl(image_path), 1400)
 	}));
 
 	return { issue, pages };
