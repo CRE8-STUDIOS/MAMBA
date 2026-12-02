@@ -37,6 +37,9 @@
 	const first = $derived(project.project_images[0]);
 	const rest = $derived(project.project_images.slice(1));
 
+	// Anything under the hero? Then the hero shows a scroll hint
+	const hasMore = $derived(project.project_images.length > 0 || !!project.description?.trim());
+
 	// The description as paragraphs, split on blank lines
 	const paragraphs = $derived(
 		(project.description ?? '')
@@ -85,11 +88,19 @@
 			{:else}
 				<img src={hero.src} alt="" fetchpriority="high" decoding="async" />
 			{/if}
+
+			{#if hasMore}
+				<!-- Shows there's more below the hero; jumps there when clicked -->
+				<a class="scroll-hint" href="#more">
+					<span class="scroll-text font-graffiti">Scroll</span>
+					<span class="scroll-arrow" aria-hidden="true"></span>
+				</a>
+			{/if}
 		</div>
 	{/if}
 
 	{#if first || paragraphs.length}
-		<div class="intro">
+		<div class="intro" id="more">
 			{#if first}{@render media(first)}{/if}
 			{#if paragraphs.length}
 				<div class="description">
@@ -100,7 +111,8 @@
 	{/if}
 
 	{#if rest.length}
-		<div class="gallery">
+		<!-- Without an intro row, the scroll hint jumps to the gallery -->
+		<div class="gallery" id={first || paragraphs.length ? undefined : 'more'}>
 			{#each rest as item, i (item.id)}
 				<!-- With an odd number, the last one gets the whole row -->
 				{@render media(item, rest.length % 2 === 1 && i === rest.length - 1 ? 'wide' : '')}
@@ -127,9 +139,70 @@
 	.hero {
 		aspect-ratio: 16 / 9;
 		min-height: 60svh;
+		max-height: 100svh; /* never taller than the screen, so the scroll hint shows */
 		margin: calc((var(--pad-top) + 85px) * -1) calc(var(--pad-x) * -1) 0;
 		overflow: hidden;
 		background-color: var(--color-surface);
+	}
+
+	/* The hero is the frame for the scroll hint */
+	.hero {
+		position: relative;
+	}
+
+	/* "SCROLL" with the scribbled arrow pointing down, at the bottom middle of
+	   the hero, in white with a soft shadow so it reads on any photo. The
+	   arrow bobs gently so the eye catches it. */
+	.scroll-hint {
+		position: absolute;
+		left: 50%;
+		bottom: var(--space-md);
+		translate: -50% 0;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: var(--space-xs);
+		color: var(--color-text-inverse);
+		filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.5));
+	}
+
+	.scroll-text {
+		font-size: var(--text-sm);
+		line-height: 1;
+		text-transform: uppercase;
+	}
+
+	.scroll-arrow {
+		width: var(--space-lg);
+		aspect-ratio: 1;
+		background-color: currentColor;
+		mask: url('/icons/arrow-right.svg') center / contain no-repeat;
+		rotate: 90deg;
+		animation: bob 1.6s ease-in-out infinite;
+	}
+
+	@keyframes bob {
+		50% {
+			translate: 0 var(--space-xs);
+		}
+	}
+
+	.scroll-hint:focus-visible {
+		outline: 2px solid currentColor;
+		outline-offset: 4px;
+	}
+
+	/* Scroll down smoothly to the content, unless motion is reduced */
+	@media (prefers-reduced-motion: no-preference) {
+		:global(html:has(#more)) {
+			scroll-behavior: smooth;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.scroll-arrow {
+			animation: none;
+		}
 	}
 
 	.hero img,
