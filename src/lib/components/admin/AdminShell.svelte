@@ -27,8 +27,11 @@
 		line-height: 1.5;
 	}
 
+	/* These base styles use :where(), which gives them no weight, so any
+	   admin component can adjust them with its own styles */
+
 	/* Fields: a label above, a white box below */
-	.admin :global(label) {
+	:where(.admin) :global(label) {
 		display: grid;
 		gap: var(--space-xs);
 		font-size: 0.875rem;
@@ -36,7 +39,7 @@
 		letter-spacing: var(--tracking-body);
 	}
 
-	.admin :global(:is(input:not([type='checkbox'], [type='file']), textarea, select)) {
+	:where(.admin) :global(:is(input:not([type='checkbox'], [type='file']), textarea, select)) {
 		width: 100%;
 		padding: 0.6em 0.75em;
 		border: 1px solid var(--color-grey-dark);
@@ -49,13 +52,13 @@
 		color: var(--color-black);
 	}
 
-	.admin :global(textarea) {
+	:where(.admin) :global(textarea) {
 		min-height: 8rem;
 		resize: vertical;
 	}
 
 	/* Buttons: black, or outlined for the less important ones */
-	.admin :global(.button) {
+	:where(.admin) :global(.button) {
 		justify-self: start;
 		padding: 0.65em 1.4em;
 		border: 1px solid var(--color-black);
@@ -67,17 +70,17 @@
 		letter-spacing: var(--tracking-body);
 	}
 
-	.admin :global(.button.quiet) {
+	:where(.admin) :global(.button.quiet) {
 		background-color: transparent;
 		color: var(--color-black);
 	}
 
-	.admin :global(.button:disabled) {
+	:where(.admin) :global(.button:disabled) {
 		opacity: 0.5;
 		cursor: wait;
 	}
 
-	.admin :global(.error) {
+	:where(.admin) :global(.error) {
 		color: var(--color-accent);
 	}
 </style>
