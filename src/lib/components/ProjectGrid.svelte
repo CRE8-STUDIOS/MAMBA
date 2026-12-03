@@ -20,7 +20,7 @@
 
 	let { title, data } = $props();
 
-	// Filter names from the admin's Texts page (key filter.<type>)
+	// Filter names, changeable in the admin (key filter.<type>)
 	const word = (key) => t(page.data.texts, key);
 	const label = (type) => word(`filter.${type}`);
 
@@ -118,7 +118,7 @@
 	     sprayWord puts the overspray canvas next to the word in this wrapper. -->
 	{#key activeLabel}
 		<div class="active-word" use:sprayWord>
-			<p class="active-label font-graffiti" aria-hidden="true">{activeLabel}</p>
+			<p class="active-label font-graffiti spray" aria-hidden="true">{activeLabel}</p>
 		</div>
 	{/key}
 </div>
@@ -134,11 +134,11 @@
 						     screen. Decorative like the photo, so hidden from screen
 						     readers and not focusable: the card itself is the link. -->
 						<video
-							src={project.cover.video}
+							src="{project.cover.video}#t=0.1"
 							muted
 							loop
 							playsinline
-							preload="none"
+							preload="metadata"
 							aria-hidden="true"
 							tabindex="-1"
 							use:coverVideo
@@ -262,35 +262,12 @@
 	}
 
 	/* ---- Spray effect on the big word ----
-	   Same spray mask as the menu words in Header.svelte: --reveal is how far
-	   the paint has got, left to right (0% = nothing, 140% = all painted).
-	   Solid paint up to the edge, plus speckles (SVG noise) that only show in
-	   a band at the edge, which gives the ragged spray-can edge. sprayWord()
-	   in #lib/spray.js moves --reveal behind the nozzle and adds the overspray
+	   Sprayed on with .spray (see stylesheet.css): sprayWord() in
+	   #lib/spray.js moves --reveal behind the nozzle and adds the overspray
 	   dots and drips. The word starts a bit blurry, like fresh mist, and
 	   sharpens as it dries. Without JavaScript or with reduced motion it
 	   simply shows. */
-	@property --reveal {
-		syntax: '<percentage>';
-		inherits: false;
-		initial-value: 140%;
-	}
-
 	.active-label {
-		mask-image:
-			linear-gradient(90deg, #000 calc(var(--reveal) - 22%), transparent calc(var(--reveal) - 12%)),
-			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0 0 0 -1'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='discrete' tableValues='0 1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='64' height='64' filter='url(%23n)'/%3E%3C/svg%3E"),
-			linear-gradient(
-				90deg,
-				transparent calc(var(--reveal) - 22%),
-				#000 calc(var(--reveal) - 15%),
-				transparent var(--reveal)
-			);
-		mask-size:
-			100% 100%,
-			64px 64px,
-			100% 100%;
-		mask-composite: add, intersect;
 		animation: dry 1.2s var(--ease-out) both;
 	}
 

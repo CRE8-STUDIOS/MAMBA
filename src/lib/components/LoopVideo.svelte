@@ -10,6 +10,7 @@
 <script>
 	import { onMount } from 'svelte';
 	import { autoplay } from '#lib/video.js';
+	import SoundIcon from '#lib/components/SoundIcon.svelte';
 
 	// src, poster, label (for screen readers), sound: show the sound button
 	let { src, poster = undefined, label = undefined, sound = false } = $props();
@@ -61,14 +62,7 @@
 			aria-pressed={!muted}
 			onclick={toggleSound}
 		>
-			<svg viewBox="0 0 24 24" aria-hidden="true">
-				<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />
-				{#if muted}
-					<path d="M16 9l6 6m0-6l-6 6" />
-				{:else}
-					<path d="M16 9a4 4 0 0 1 0 6m2.5-8.5a7.5 7.5 0 0 1 0 11" />
-				{/if}
-			</svg>
+			<SoundIcon {muted} />
 		</button>
 	{/if}
 </div>
@@ -108,16 +102,6 @@
 	.sound:focus-visible {
 		outline: 2px solid var(--color-accent);
 		outline-offset: 2px;
-	}
-
-	.sound svg {
-		width: 24px;
-		height: 24px;
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 2;
-		stroke-linecap: round;
-		stroke-linejoin: round;
 	}
 
 	@media (prefers-reduced-motion: reduce) {

@@ -2,11 +2,12 @@
   Admin → Portfolio (/admin/portfolio): the magazine on the Portfolio page:
   the big title on the cover and "on the site", the pages in reading order (each with a
   description, a credit and the point that stays in view on phones), and the
-  page's words.
+  page's text.
 -->
 
 <script>
 	import { enhance } from '$app/forms';
+	import { keep } from '#lib/keep.js';
 	import MultiUpload from '#lib/components/admin/MultiUpload.svelte';
 	import Notice from '#lib/components/admin/Notice.svelte';
 	import PageTexts from '#lib/components/admin/PageTexts.svelte';
@@ -14,11 +15,6 @@
 
 	let { data, form } = $props();
 	const issue = $derived(data.issue);
-
-	const keep =
-		() =>
-		({ update }) =>
-			update({ reset: false });
 
 	// What a page is in the magazine, for the small line under it
 	const role = (i, count) => (i === 0 ? 'Cover' : i === count - 1 ? 'Back cover' : `Page ${i + 1}`);
@@ -130,18 +126,6 @@
 <PageTexts page="portfolio" saved={data.texts} />
 
 <style>
-	.grid {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
-		gap: 1rem;
-	}
-
-	.check {
-		display: flex;
-		align-items: center;
-		gap: 0.6rem;
-	}
-
 	.pages {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
@@ -160,12 +144,6 @@
 		border-radius: 12px;
 		object-fit: cover;
 		box-shadow: var(--admin-shadow);
-	}
-
-	.row {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
 	}
 
 	.pages form {

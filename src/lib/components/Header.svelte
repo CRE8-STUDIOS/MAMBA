@@ -25,7 +25,7 @@
 	let links = $state([]);
 	let painter = $state();
 
-	// Words from the admin's Texts page (built-in words when empty)
+	// Texts set in the admin (the built-in ones when empty)
 	const word = (key) => t(page.data.texts, key);
 
 	const navItems = $derived([
@@ -184,9 +184,9 @@
 		onclick={() => (isOpen = !isOpen)}
 	>
 		<!-- All three lines stay in place; CSS sprays them on and off (see .icon) -->
-		<span class="icon burger"></span>
-		<span class="icon close close-1"></span>
-		<span class="icon close close-2"></span>
+		<span class="icon spray burger"></span>
+		<span class="icon spray close close-1"></span>
+		<span class="icon spray close close-2"></span>
 	</button>
 
 	<!-- Without JavaScript the menu button can't open the card: the links
@@ -207,14 +207,16 @@
 		</style>
 	</noscript>
 
-	<nav bind:this={menu} id="main-nav" class="menu" class:open={isOpen}>
+	<nav bind:this={menu} id="main-nav" class="menu" class:open={isOpen} aria-label="Main">
 		<!-- Paint drips under the words, drawn by paintMenu() in #lib/spray.js -->
 		<canvas bind:this={canvas} class="paint" aria-hidden="true"></canvas>
 
 		<!-- Real links from the start; only the way they appear is animated -->
 		<ul>
 			{#each navItems as item, i (item.href)}
-				<li><a bind:this={links[i]} class="font-graffiti" href={item.href}>{item.label}</a></li>
+				<li>
+					<a bind:this={links[i]} class="font-graffiti spray" href={item.href}>{item.label}</a>
+				</li>
 			{/each}
 		</ul>
 
@@ -393,32 +395,7 @@
 		object-fit: contain;
 	}
 
-	/* ---- Spray paint mask, shared by the menu words and the menu icon ----
-	   --reveal is how far the paint has got, left→right: 0% = nothing, 140% =
-	   fully painted (past 100% so the faded edge is gone). It's registered so CSS
-	   can transition it (the icon); paintMenu() sets it directly on the words.
-	   Three layers: solid paint up to the edge, plus random speckles (an SVG noise
-	   pattern) that only show in a band at the edge (speckles ∩ band), which
-	   gives the ragged spray edge. Defined on each element so var(--reveal) is
-	   that element's own value. */
-	@property --reveal {
-		syntax: '<percentage>';
-		inherits: false;
-		initial-value: 140%;
-	}
-
-	.menu a,
-	.icon {
-		--spray-mask:
-			linear-gradient(90deg, #000 calc(var(--reveal) - 22%), transparent calc(var(--reveal) - 12%)),
-			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0 0 0 -1'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='discrete' tableValues='0 1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='64' height='64' filter='url(%23n)'/%3E%3C/svg%3E"),
-			linear-gradient(
-				90deg,
-				transparent calc(var(--reveal) - 22%),
-				#000 calc(var(--reveal) - 15%),
-				transparent var(--reveal)
-			);
-	}
+	/* The menu words and icon are sprayed on with .spray (see stylesheet.css) */
 
 	/* The SVG files are drawn as masks so they take the text colour (white or black),
 	   combined with the spray mask: icon ∩ (paint ∪ (speckles ∩ band)).
@@ -588,12 +565,6 @@
 		line-height: 1.2;
 		text-transform: uppercase;
 		color: var(--color-white);
-		mask-image: var(--spray-mask);
-		mask-size:
-			100% 100%,
-			64px 64px,
-			100% 100%;
-		mask-composite: add, intersect;
 		transition: color var(--duration) var(--ease-out);
 	}
 

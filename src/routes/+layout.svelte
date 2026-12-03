@@ -9,7 +9,6 @@
 
 <script>
 	import { page } from '$app/state';
-	import favicon from '#lib/assets/favicon.svg';
 	import Header from '#lib/components/Header.svelte';
 	import SprayTransition from '#lib/components/SprayTransition.svelte';
 
@@ -19,10 +18,6 @@
 		(page.route.id?.startsWith('/admin') && !page.route.id.startsWith('/admin/preview')) ?? false
 	);
 </script>
-
-<svelte:head>
-	<link rel="icon" href={favicon} />
-</svelte:head>
 
 {#if isAdmin}
 	{@render children()}

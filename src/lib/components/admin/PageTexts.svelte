@@ -7,6 +7,7 @@
 
 <script>
 	import { enhance } from '$app/forms';
+	import { keep } from '#lib/keep.js';
 	import { TEXTS } from '#lib/texts.js';
 
 	// page: 'home', 'digitals', 'portfolio' or 'work'. saved: { key: word }
@@ -25,14 +26,7 @@
 	);
 </script>
 
-<form
-	method="POST"
-	action="?/texts"
-	class="card"
-	use:enhance={() =>
-		({ update }) =>
-			update({ reset: false })}
->
+<form method="POST" action="?/texts" class="card" use:enhance={keep}>
 	<h2>Text</h2>
 	<p class="lead">
 		Change any text on this page. Leave a field empty to keep the text shown in grey.

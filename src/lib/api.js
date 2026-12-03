@@ -44,7 +44,7 @@ export function getProfile(columns = '*') {
 	);
 }
 
-// The words the admin changed on the Texts page, as { key: word }. Keys that
+// The texts the admin changed, as { key: text }. Keys that
 // aren't here use their built-in word (see #lib/texts.js).
 export async function getSiteTexts() {
 	const rows = await request(
@@ -141,7 +141,7 @@ function getProjects({ category, type } = {}) {
 	return request('getProjects', query, []);
 }
 
-// One published project with its gallery (sorted). Filtering on category too
+// One published project with its blocks (sorted). Filtering on category too
 // means /work/modelling/cold-culture is a 404, not the content creation project.
 // Selects every column on purpose, so hero_url, hero_type and each image's
 // media_type come through for the detail page without listing them here.
@@ -220,7 +220,8 @@ export function projectDetail(project) {
 				return { ...base, video: item.image_url, alt: item.alt_text, sound: item.has_sound };
 			}
 			const widths = base.full ? [800, 1280, 1920, 2560] : [600, 1000, 1400, 2000];
-			return { ...base, alt: item.alt_text, ...photo(item.image_url, widths) };
+			// No description = decorative (alt=""), never a missing alt
+			return { ...base, alt: item.alt_text ?? '', ...photo(item.image_url, widths) };
 		})
 		.filter(Boolean);
 

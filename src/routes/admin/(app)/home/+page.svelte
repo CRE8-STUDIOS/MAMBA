@@ -6,6 +6,7 @@
 
 <script>
 	import { enhance } from '$app/forms';
+	import { keep } from '#lib/keep.js';
 	import MediaField from '#lib/components/admin/MediaField.svelte';
 	import Notice from '#lib/components/admin/Notice.svelte';
 	import PageTexts from '#lib/components/admin/PageTexts.svelte';
@@ -25,15 +26,7 @@
 
 <Notice {form} />
 
-<form
-	method="POST"
-	action="?/save"
-	enctype="multipart/form-data"
-	use:enhance={() =>
-		({ update }) =>
-			update({ reset: false })}
-	class="card"
->
+<form method="POST" action="?/save" enctype="multipart/form-data" use:enhance={keep} class="card">
 	<h2>Video and photos</h2>
 	<input type="hidden" name="id" value={p.id} />
 
