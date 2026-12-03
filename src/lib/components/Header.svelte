@@ -5,8 +5,9 @@
   On Portfolio and the Work pages the logo is the page title, centred, with
   the section name under it in red graffiti (see `lockup` below). On a project
   detail page it reads "MAMBA × brand".
-  The Work pages below the choice page have a back button on the left (hidden while the menu is open). Over a photo (/work,
-  project detail) it gets a shadow from the top in the background colour.
+  The Work pages below the choice page have a back button on the left
+  (hidden while the menu is open). Over a photo (a project detail page) it
+  gets a shadow from the top in the background colour.
 -->
 
 <script>
@@ -69,8 +70,9 @@
 	// 404 page), so the logo never sits under the back button on the left
 	const isCentered = $derived(!!lockup || !!brand || isWork);
 
-	// Pages where the header sits on top of a photo: /work and the detail pages
-	const isOverPhoto = $derived(page.route.id === '/work' || isDetail);
+	// Pages where the header sits on top of a photo and gets a shadow behind
+	// it: the detail pages (not /work, where the photos stay clean)
+	const isOverPhoto = $derived(isDetail);
 
 	// Back button: always one level up in the URL, e.g. a project
 	// (/work/modelling/x) → its overview (/work/modelling) → the choice page
