@@ -262,6 +262,7 @@
 		display: grid;
 		grid-template-columns: 1fr 1fr;
 		gap: 1.25rem;
+		align-items: start; /* a short text block stays short next to a photo */
 	}
 
 	.blocks li {
@@ -317,6 +318,7 @@
 	}
 
 	.size label {
+		white-space: nowrap;
 		display: flex;
 		align-items: center;
 		gap: 0.4rem;
