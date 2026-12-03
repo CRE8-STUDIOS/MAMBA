@@ -138,7 +138,12 @@
 
 <svelte:window onkeydown={onKeydown} onclick={onWindowClick} />
 
-<header class:home={isHome} class:centered={isCentered} class:over-photo={isOverPhoto}>
+<header
+	class:home={isHome}
+	class:centered={isCentered}
+	class:has-back={hasBack && !isOpen}
+	class:over-photo={isOverPhoto}
+>
 	{#if hasBack && !isOpen}
 		<!-- Scribbled arrow pointing left, in the style of the menu icon -->
 		<a class="back" href={backHref} aria-label="Back">
@@ -636,9 +641,20 @@
 			translate: none;
 		}
 
-		/* A centred logo scales with the screen (no token for this): about
-		   22px on a 360px phone up to the normal 36px, so MAMBA (a very wide
-		   font) always keeps a gap to the back and menu buttons */
+		/* Phones: MAMBA always on the left, never centred. With a back button
+		   it starts after it (the button ends 87px from the edge; a bit more,
+		   so the "×" before a brand name has room too).
+		   It scales with the screen (no token for this): about 22px on a
+		   360px phone up to the normal 36px, so MAMBA (a very wide font)
+		   always keeps a gap to the menu button. */
+		header.centered {
+			justify-content: flex-start;
+		}
+
+		header.has-back {
+			padding-left: 104px;
+		}
+
 		header.centered .lockup {
 			font-size: clamp(1.25rem, 6vw, var(--text-logo));
 		}
