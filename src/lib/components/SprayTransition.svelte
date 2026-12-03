@@ -243,7 +243,7 @@
 
 <canvas
 	bind:this={canvas}
-	class="spray"
+	class="screen"
 	class:active
 	class:fading
 	style="--fade: {FADE_MS}ms"
@@ -252,7 +252,7 @@
 
 <style>
 	/* Above everything, never in the way of clicks, hidden when not spraying */
-	.spray {
+	.screen {
 		position: fixed;
 		inset: 0;
 		z-index: 1000;
@@ -262,12 +262,12 @@
 		visibility: hidden;
 	}
 
-	.spray.active {
+	.screen.active {
 		visibility: visible;
 	}
 
 	/* Fade the white away to show the new page */
-	.spray.fading {
+	.screen.fading {
 		opacity: 0;
 		transition: opacity var(--fade) ease-out;
 	}

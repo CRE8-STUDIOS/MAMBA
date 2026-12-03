@@ -180,6 +180,40 @@ main:focus {
 	white-space: nowrap;
 }
 
+/* SPRAY PAINT
+   .spray sprays an element on from left to right (the menu words and icon,
+   the filter word on the Work grids, the words on the Work panels).
+   --reveal is how far the paint has got: 0% = nothing, 140% = all painted
+   (past 100% so the faded edge is gone). Registered, so CSS can animate it;
+   #lib/spray.js also sets it directly. Three mask layers: solid paint up to
+   the edge, plus random speckles (SVG noise) that only show in a band at the
+   edge, for the ragged spray-can look. --spray-mask is set on the element
+   itself so var(--reveal) is its own value (the menu icon combines it with
+   its shape). Without mask support the element simply shows. */
+@property --reveal {
+	syntax: '<percentage>';
+	inherits: false;
+	initial-value: 140%;
+}
+
+.spray {
+	--spray-mask:
+		linear-gradient(90deg, #000 calc(var(--reveal) - 22%), transparent calc(var(--reveal) - 12%)),
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0 0 0 -1'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='discrete' tableValues='0 1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='64' height='64' filter='url(%23n)'/%3E%3C/svg%3E"),
+		linear-gradient(
+			90deg,
+			transparent calc(var(--reveal) - 22%),
+			#000 calc(var(--reveal) - 15%),
+			transparent var(--reveal)
+		);
+	mask-image: var(--spray-mask);
+	mask-size:
+		100% 100%,
+		64px 64px,
+		100% 100%;
+	mask-composite: add, intersect;
+}
+
 /* RESPONSIVE
      Only tokens change here, so every page adapts automatically. */
 
