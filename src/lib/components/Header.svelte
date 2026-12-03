@@ -66,11 +66,13 @@
 	// The Work pages go a few levels deep, so they have a back button; not
 	// the choice page /work itself, which is a first stop from the menu
 	const isWork = $derived(page.route.id?.startsWith('/work') ?? false);
-	const hasBack = $derived(isWork && page.route.id !== '/work');
+	// The admin's preview of a project page has it too, like the real page
+	const isPreview = $derived(page.route.id === '/admin/preview/[id]');
+	const hasBack = $derived((isWork && page.route.id !== '/work') || isPreview);
 
 	// Logo in the middle: pages with a lockup, and every Work page (also its
 	// 404 page), so the logo never sits under the back button on the left
-	const isCentered = $derived(!!lockup || !!brand || isWork);
+	const isCentered = $derived(!!lockup || !!brand || hasBack);
 
 	// Pages where the header sits on top of a photo and gets a shadow behind
 	// it: the detail pages (not /work, where the photos stay clean)
@@ -85,7 +87,15 @@
 	// Kept when that page is the one the back button leads to, so going back
 	// from a project lands on the overview with the same filter on.
 	let fromSearch = $state('');
-	const backHref = $derived(parentPath + fromSearch);
+	// (In the preview the URL isn't the real one, so it goes to the project's
+	// overview: the Work page of its section.)
+	const backHref = $derived(
+		isPreview
+			? page.data.project?.category === 'content_creation'
+				? '/work/content-creation'
+				: '/work/modelling'
+			: parentPath + fromSearch
+	);
 
 	// Close the menu after moving to another page, so it isn't still open there.
 	// `from` is empty on the first page you open.
