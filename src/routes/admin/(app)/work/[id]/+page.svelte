@@ -17,6 +17,9 @@
 	const section = $derived(p.category === 'modelling' ? 'modelling' : 'content-creation');
 	const blocks = $derived(p.project_images);
 
+	// Campaigns look different on the Work page: a video over the whole row
+	const campaign = $derived(p.type === 'campaign');
+
 	// How a block is named in the delete question
 	const what = (block) =>
 		block.media_type === 'text'
@@ -98,9 +101,11 @@
 				name="cover_image_url"
 				value={p.cover_image_url}
 				folder="projects/{p.id}"
-				accept="image/*,video/*"
-				shape="3 / 4"
-				hint="The card on the Work page. A photo, or a video for campaigns."
+				accept={campaign ? 'video/*' : 'image/*,video/*'}
+				shape={campaign ? '3 / 2' : '3 / 4'}
+				hint={campaign
+					? 'A landscape video: campaigns take a whole row on the Work page.'
+					: 'The card on the Work page. A photo or a video.'}
 			/>
 			<MediaField
 				label="Top of the page"
