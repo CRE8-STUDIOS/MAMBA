@@ -240,22 +240,6 @@
 		gap: 0.75rem;
 	}
 
-	.stack {
-		display: grid;
-		gap: 1.5rem;
-	}
-
-	.grid {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
-		gap: 1rem;
-	}
-
-	.grid.wide {
-		grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-		gap: 1.5rem;
-	}
-
 	.colour input {
 		width: 100%;
 		height: 2.9rem;
@@ -266,12 +250,6 @@
 		cursor: pointer;
 	}
 
-	.check {
-		display: flex;
-		align-items: center;
-		gap: 0.6rem;
-	}
-
 	summary {
 		cursor: pointer;
 		width: fit-content;
@@ -279,13 +257,6 @@
 
 	details[open] summary {
 		margin-bottom: 0.75rem;
-	}
-
-	.save {
-		position: sticky;
-		bottom: 0;
-		padding-block: 0.75rem;
-		background: linear-gradient(transparent, var(--admin-bg) 40%);
 	}
 
 	/* The blocks two per row like on the page; a full one takes the row */
@@ -373,11 +344,5 @@
 		.blocks {
 			grid-template-columns: 1fr;
 		}
-	}
-
-	.row {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
 	}
 </style>

@@ -126,18 +126,6 @@
 <PageTexts page="portfolio" saved={data.texts} />
 
 <style>
-	.grid {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
-		gap: 1rem;
-	}
-
-	.check {
-		display: flex;
-		align-items: center;
-		gap: 0.6rem;
-	}
-
 	.pages {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
@@ -156,12 +144,6 @@
 		border-radius: 12px;
 		object-fit: cover;
 		box-shadow: var(--admin-shadow);
-	}
-
-	.row {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
 	}
 
 	.pages form {

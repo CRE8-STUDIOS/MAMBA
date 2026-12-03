@@ -185,4 +185,53 @@
 		text-decoration: underline;
 		text-underline-offset: 0.2em;
 	}
+
+	/* Layout helpers shared by the admin pages. A page can still override
+	   one with its own (scoped) rule. */
+
+	/* Cards and fields under each other */
+	:where(.admin) :global(.stack) {
+		display: grid;
+		gap: 1.5rem;
+	}
+
+	/* Fields side by side, as many as fit; .wide for photo tiles, .small for
+	   short numbers */
+	:where(.admin) :global(.grid) {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+		gap: 1rem;
+	}
+
+	:where(.admin) :global(.grid.wide) {
+		grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+		gap: 1.5rem;
+	}
+
+	:where(.admin) :global(.grid.small) {
+		grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+	}
+
+	/* A checkbox with its label next to it */
+	:where(.admin) :global(.check) {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+	}
+
+	/* A line with something on the left and something on the right */
+	:where(.admin) :global(.row) {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	/* The save button stays at the bottom of the screen while you scroll
+	   through a long form */
+	:where(.admin) :global(.save) {
+		position: sticky;
+		bottom: 0;
+		padding-block: 0.75rem;
+		background: linear-gradient(transparent, var(--admin-bg) 40%);
+	}
 </style>

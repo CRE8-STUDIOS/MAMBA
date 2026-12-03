@@ -191,33 +191,6 @@
 </section>
 
 <style>
-	.stack {
-		display: grid;
-		gap: 1.5rem;
-	}
-
-	.grid {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
-		gap: 1rem;
-	}
-
-	.grid.small {
-		grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
-	}
-
-	.grid.wide {
-		grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-		gap: 1.5rem;
-	}
-
-	.save {
-		position: sticky;
-		bottom: 0;
-		padding-block: 0.75rem;
-		background: linear-gradient(transparent, var(--admin-bg) 40%);
-	}
-
 	/* The photos as tiles: photo, description, arrows */
 	.photos {
 		display: grid;
@@ -250,11 +223,5 @@
 
 	.photos .button {
 		padding-inline: 0.8rem;
-	}
-
-	.row {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
 	}
 </style>
