@@ -63,18 +63,15 @@ export const actions = {
 		);
 	},
 
+	// The big title on the cover and whether the magazine is on the site
 	issue: async ({ request, locals }) => {
 		await requireAdmin(locals);
 		const form = await request.formData();
-		const issueLabel = text(form, 'issue_label');
-		if (!issueLabel) return fail(400, { error: 'The issue text can’t be empty' });
 		return done(
 			await locals.supabase
 				.from('magazine_issues')
 				.update({
 					masthead: text(form, 'masthead') || 'MAMBA',
-					issue_label: issueLabel,
-					season_label: text(form, 'season_label') || null,
 					is_published: form.get('is_published') === 'on'
 				})
 				.eq('id', form.get('id'))

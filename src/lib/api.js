@@ -103,7 +103,7 @@ export async function loadMagazine() {
 		supabase
 			.from('magazine_issues')
 			.select(
-				'id, slug, masthead, issue_label, season_label, is_published, created_at, magazine_pages(id, position, image_path, alt, credit, focus_x, focus_y)'
+				'id, slug, masthead, is_published, created_at, magazine_pages(id, position, image_path, alt, credit, focus_x, focus_y)'
 			)
 			.eq('is_published', true)
 			.order('created_at', { ascending: false })

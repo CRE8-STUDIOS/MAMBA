@@ -8,8 +8,6 @@
  * @property {string} id
  * @property {string} slug            Used in links, e.g. "issue-01"
  * @property {string} masthead        Big title on the cover, "MAMBA"
- * @property {string} issue_label     e.g. "Issue 01"
- * @property {string | null} season_label  e.g. "Spring 2026"
  * @property {boolean} is_published
  * @property {string} created_at      ISO date
  */

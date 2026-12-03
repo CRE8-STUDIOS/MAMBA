@@ -1,7 +1,7 @@
 <!--
   One page of the Portfolio magazine: a full photo and a small brand credit in
-  a corner. The cover (position 1) also gets the masthead, the issue and season
-  labels and a small barcode. Sizes are in page pixels: the page is drawn
+  a corner. The cover (position 1) also gets the masthead and a small
+  barcode. Sizes are in page pixels: the page is drawn
   520px wide and the magazine scales it to the screen.
   Without a page (the empty filler page) it is a plain sheet of paper.
 -->
@@ -28,13 +28,6 @@
 	// Credits sit on the outer edge: right on right hand (odd) pages, left on
 	// even pages. The cover keeps it left because the barcode is on the right.
 	const creditRight = $derived(page && page.position > 1 && page.position % 2 === 1);
-
-	// Barcode text, e.g. "0 26 MAMBA 01": year from the season, number from the issue label
-	const barcodeText = $derived.by(() => {
-		const year = issue?.season_label?.match(/\d{2}(\d{2})\b/)?.[1] ?? '';
-		const number = issue?.issue_label?.match(/\d+/)?.[0] ?? '';
-		return ['0', year, issue?.masthead, number].filter(Boolean).join(' ');
-	});
 
 	// Bar widths for the barcode drawing: [x, width]
 	const BARS = [
@@ -83,11 +76,9 @@
 		/>
 
 		{#if isCover && issue}
-			<!-- Dark fade at the top so the masthead and labels stay readable -->
+			<!-- Dark fade at the top so the masthead stays readable -->
 			<div class="fade"></div>
 			<div class="masthead">{issue.masthead}</div>
-			<div class="small top-left">{issue.issue_label}</div>
-			{#if issue.season_label}<div class="small top-right">{issue.season_label}</div>{/if}
 
 			<div class="barcode" aria-hidden="true">
 				<svg width="74" height="30" viewBox="0 0 74 30">
@@ -95,7 +86,7 @@
 						{#each BARS as [x, width] (x)}<rect {x} {width} height="30" />{/each}
 					</g>
 				</svg>
-				<span>{barcodeText}</span>
+				<span>{issue.masthead}</span>
 			</div>
 		{/if}
 
@@ -152,9 +143,8 @@
 		color: #f1ece2;
 	}
 
-	/* Small mono text: credit, issue and season labels */
-	.credit,
-	.small {
+	/* Small mono text: the credit */
+	.credit {
 		position: absolute;
 		font-family: 'Space Mono', ui-monospace, Menlo, monospace;
 		font-size: 11px;
@@ -163,19 +153,6 @@
 		text-transform: uppercase;
 		color: #fff;
 		text-shadow: 0 1px 6px rgb(0 0 0 / 0.55);
-	}
-
-	.small {
-		top: 22px;
-		font-size: 10px;
-	}
-
-	.top-left {
-		left: 24px;
-	}
-
-	.top-right {
-		right: 24px;
 	}
 
 	.credit {

@@ -1,6 +1,6 @@
 <!--
   Portfolio page: a graffiti wall with a magazine you flip through.
-  data.issue has the cover text (masthead, issue and season labels) and
+  data.issue has the cover text (the masthead) and
   data.pages the photos in order, from +page.server.js. The site header's
   logo is the page title (with "Portfolio" under it). While the magazine is
   open the wall dims and the stage moves above the site header so the

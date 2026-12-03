@@ -1,6 +1,6 @@
 <!--
   Admin → Portfolio (/admin/portfolio): the magazine on the Portfolio page:
-  the cover texts and "on the site", the pages in reading order (each with a
+  the big title on the cover and "on the site", the pages in reading order (each with a
   description, a credit and the point that stays in view on phones), and the
   page's words.
 -->
@@ -49,14 +49,6 @@
 		<input type="hidden" name="id" value={issue.id} />
 		<div class="grid">
 			<label>Big title <input name="masthead" value={issue.masthead} /></label>
-			<label>Issue <input name="issue_label" value={issue.issue_label} required /></label>
-			<label>
-				Season <input
-					name="season_label"
-					value={issue.season_label ?? ''}
-					placeholder="Spring 2026"
-				/>
-			</label>
 		</div>
 		<label class="check">
 			<input type="checkbox" name="is_published" checked={issue.is_published} />
