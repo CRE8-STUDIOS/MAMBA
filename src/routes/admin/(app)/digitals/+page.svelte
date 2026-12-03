@@ -1,7 +1,7 @@
 <!--
   Admin → Digitals (/admin/digitals): the details on the Digitals page
-  (name, bio, measurements, sizes, portrait, intro video, social links), the
-  digitals photos (the page shows the first four) and the page's words.
+  (name, bio, measurements, sizes, portrait, intro video, social links) and the
+  digitals photos (the page shows the first four).
 -->
 
 <script>
@@ -9,7 +9,6 @@
 	import MediaField from '#lib/components/admin/MediaField.svelte';
 	import MultiUpload from '#lib/components/admin/MultiUpload.svelte';
 	import Notice from '#lib/components/admin/Notice.svelte';
-	import PageTexts from '#lib/components/admin/PageTexts.svelte';
 	import RowActions from '#lib/components/admin/RowActions.svelte';
 
 	let { data, form } = $props();
@@ -194,8 +193,6 @@
 		<MultiUpload label="Add photos" folder="digitals" />
 	</form>
 </section>
-
-<PageTexts page="digitals" saved={data.texts} />
 
 <style>
 	.stack {
