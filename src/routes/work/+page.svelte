@@ -62,7 +62,7 @@
 					fetchpriority="high"
 				/>
 			{/if}
-			<span class="label font-graffiti">{panel.label}</span>
+			<span class="label font-display">{panel.label}</span>
 		</a>
 	{/each}
 </nav>
@@ -108,13 +108,14 @@
 		transition: opacity var(--duration) var(--ease-out);
 	}
 
-	/* Big graffiti word in white, scaling with the screen (from --text-xl up
-	   to 128px). Above the shadow. */
+	/* The word in white, in the same font as the MAMBA logo: small, spaced
+	   out and calm, so the photo does the talking. Above the shadow. */
 	.label {
 		position: relative;
 		z-index: 1;
 		padding: var(--space-sm);
-		font-size: clamp(var(--text-xl), 7vw, 8rem);
+		font-size: clamp(var(--text-sm), 2vw, var(--text-md));
+		letter-spacing: 0.2em;
 		line-height: var(--leading-tight);
 		text-align: center;
 		text-transform: uppercase;
