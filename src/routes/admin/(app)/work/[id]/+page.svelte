@@ -11,6 +11,7 @@
 	import MediaField from '#lib/components/admin/MediaField.svelte';
 	import MultiUpload from '#lib/components/admin/MultiUpload.svelte';
 	import Notice from '#lib/components/admin/Notice.svelte';
+	import { isVideo } from '#lib/video.js';
 	import PreviewPanel from '#lib/components/admin/PreviewPanel.svelte';
 	import RowActions from '#lib/components/admin/RowActions.svelte';
 
@@ -21,6 +22,9 @@
 
 	// Campaigns look different on the Work page: a video over the whole row
 	const campaign = $derived(p.type === 'campaign');
+
+	// The top of the page is a video (its own, or the cover standing in)
+	const heroIsVideo = $derived(isVideo(p.hero_url || p.cover_image_url));
 
 	// How a block is named in the delete question
 	const what = (block) =>
@@ -129,6 +133,16 @@
 				hint="Next to MAMBA at the top. Empty = the brand name."
 			/>
 		</div>
+		{#if heroIsVideo}
+			<label class="check">
+				<input type="checkbox" name="hero_sound" checked={p.hero_sound} />
+				Sound on the top video
+			</label>
+			<p class="hint">
+				Shows a sound on/off button on it. It still starts silent: browsers don't allow sound until
+				the visitor chooses it.
+			</p>
+		{/if}
 	</section>
 
 	<!-- Stays at the bottom of the screen while you scroll through the form -->
@@ -173,6 +187,14 @@
 								<span class="visually-hidden">Description of block {i + 1}</span>
 								<input name="alt_text" value={block.alt_text} placeholder="Describe it" />
 							</label>
+							{#if block.media_type === 'video'}
+								<!-- Sound on/off button on the site (it still starts silent) -->
+								<input type="hidden" name="video" value="1" />
+								<label class="check">
+									<input type="checkbox" name="has_sound" checked={block.has_sound} />
+									Sound (on/off button)
+								</label>
+							{/if}
 						{/if}
 						<fieldset class="size">
 							<legend class="visually-hidden">Width of block {i + 1}</legend>
