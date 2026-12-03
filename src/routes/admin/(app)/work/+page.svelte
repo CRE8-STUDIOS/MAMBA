@@ -101,8 +101,8 @@
 			update({ reset: false })}
 	class="card"
 >
-	<h2>Photos on the Work page</h2>
-	<p class="lead">The two big panels visitors choose from.</p>
+	<h2>The two panels on the Work page</h2>
+	<p class="lead">The big panels visitors choose from. Each can be a photo or a video.</p>
 	<input type="hidden" name="id" value={data.profile.id} />
 	<div class="grid">
 		<MediaField
@@ -110,6 +110,7 @@
 			name="work_modelling_cover_url"
 			value={data.profile.work_modelling_cover_url}
 			folder="work"
+			accept="image/*,video/*"
 			shape="3 / 4"
 		/>
 		<MediaField
@@ -117,10 +118,11 @@
 			name="work_content_cover_url"
 			value={data.profile.work_content_cover_url}
 			folder="work"
+			accept="image/*,video/*"
 			shape="3 / 4"
 		/>
 	</div>
-	<button class="button" type="submit">Save photos</button>
+	<button class="button" type="submit">Save panels</button>
 </form>
 
 <PageTexts page="work" saved={data.texts} />

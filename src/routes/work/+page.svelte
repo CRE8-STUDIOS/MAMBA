@@ -1,6 +1,6 @@
 <!--
   Work choice page (/work).
-  Two big photo panels covering the whole screen: MODEL on the left,
+  Two big photo (or video) panels covering the whole screen: MODEL on the left,
   CONTENT CREATION on the right, each one a link to its own section. The
   background photos come from the profile (loaded once in +layout.server.js);
   without a photo a panel is plain light grey. With a mouse the words only
@@ -9,6 +9,7 @@
 
 <script>
 	import { t } from '#lib/texts.js';
+	import { coverVideo } from '#lib/video.js';
 
 	let { data } = $props();
 
@@ -38,7 +39,20 @@
 <nav class="panels" aria-label="Work sections">
 	{#each panels as panel (panel.href)}
 		<a class="panel" href={panel.href}>
-			{#if panel.image}
+			{#if panel.image?.video}
+				<!-- A moving background: silent, on a loop, while on screen.
+				     Decorative and not focusable: the panel is the link. -->
+				<video
+					src={panel.image.video}
+					muted
+					loop
+					playsinline
+					preload="none"
+					aria-hidden="true"
+					tabindex="-1"
+					use:coverVideo
+				></video>
+			{:else if panel.image}
 				<!-- Decorative: the word on the panel is the link text -->
 				<img
 					src={panel.image.src}
@@ -74,7 +88,8 @@
 		background-color: var(--color-grey-light);
 	}
 
-	.panel img {
+	.panel img,
+	.panel video {
 		position: absolute;
 		inset: 0;
 		width: 100%;
@@ -127,13 +142,13 @@
 		}
 	}
 
-	.panel:hover img,
-	.panel:focus-visible img {
+	.panel:hover :is(img, video),
+	.panel:focus-visible :is(img, video) {
 		transform: scale(1.04);
 	}
 
 	/* Pressing a panel: the photo eases back a touch, like pushing a button */
-	.panel:active img {
+	.panel:active :is(img, video) {
 		transform: scale(1.01);
 	}
 
@@ -145,12 +160,13 @@
 	@media (prefers-reduced-motion: reduce) {
 		.panel::after,
 		.panel img,
+		.panel video,
 		.label {
 			transition: none;
 		}
 
-		.panel:hover img,
-		.panel:focus-visible img {
+		.panel:hover :is(img, video),
+		.panel:focus-visible :is(img, video) {
 			transform: none;
 		}
 	}

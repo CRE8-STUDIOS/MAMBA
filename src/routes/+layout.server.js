@@ -6,6 +6,11 @@
 // Pages get this through their data prop, so home needs no load of its own.
 
 import { getProfile, getSiteTexts, photo, resized } from '#lib/api.js';
+import { isVideo } from '#lib/video.js';
+
+// A /work panel background: a video plays as it is, a photo comes in several
+// sizes (the panels are half the screen wide, full width on phones)
+const panel = (url) => (isVideo(url) ? { video: url } : photo(url, [700, 1000, 1400, 2000]));
 
 export async function load({ route }) {
 	// The admin loads its own data
@@ -24,10 +29,9 @@ export async function load({ route }) {
 			// The home poster fills the screen: 1920px is sharp on most screens
 			hero_poster_url: resized(profile.hero_poster_url, 1920)
 		},
-		// The /work panels are half the screen wide (full width on phones)
 		workCovers: {
-			modelling: photo(profile?.work_modelling_cover_url, [700, 1000, 1400, 2000]),
-			content: photo(profile?.work_content_cover_url, [700, 1000, 1400, 2000])
+			modelling: panel(profile?.work_modelling_cover_url),
+			content: panel(profile?.work_content_cover_url)
 		}
 	};
 }
