@@ -45,8 +45,6 @@
 		<h2>About you</h2>
 		<div class="grid">
 			<label>Name <input name="name" value={p.name ?? ''} required /></label>
-			<label>Hair <input name="hair" value={p.hair ?? ''} placeholder="Brown" /></label>
-			<label>Eyes <input name="eyes" value={p.eyes ?? ''} placeholder="Brown" /></label>
 		</div>
 		<label>
 			Bio
@@ -56,7 +54,7 @@
 	</section>
 
 	<section class="card">
-		<h2>Measurements and sizes</h2>
+		<h2>Measurements, sizes, hair and eyes</h2>
 		<p class="lead">Leave a field empty to hide it on the page.</p>
 		<div class="grid small">
 			<label>
@@ -104,6 +102,8 @@
 				Bottom <input name="bottom_size" value={p.bottom_size ?? ''} placeholder="S / 36" />
 			</label>
 			<label>Shoes <input name="shoe_size" value={p.shoe_size ?? ''} placeholder="40 EU" /></label>
+			<label>Hair <input name="hair" value={p.hair ?? ''} placeholder="Brown" /></label>
+			<label>Eyes <input name="eyes" value={p.eyes ?? ''} placeholder="Brown" /></label>
 		</div>
 	</section>
 

@@ -6,7 +6,7 @@ import { getProfile, getDigitals, resized } from '#lib/api.js';
 import { t } from '#lib/texts.js';
 
 // Profile columns shown as measurements, in reading order (down each column),
-// with the key of their label on the admin's Texts page
+// with the key of their label in texts.js
 const MEASUREMENTS = [
 	['digitals.height', 'height_cm', 'cm'],
 	['digitals.bust', 'bust_cm', 'cm'],
