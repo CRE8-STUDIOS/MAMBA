@@ -9,7 +9,8 @@
 import { createBrowserClient } from '@supabase/ssr';
 import { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_PUBLISHABLE_KEY } from '$app/env/public';
 
-const MAX_FILE_SIZE = 50 * 1024 * 1024;
+// Largest file in MB, unless a field allows more (the Digitals intro video)
+const DEFAULT_MAX_MB = 50;
 
 let client;
 const supabase = () =>
@@ -50,9 +51,15 @@ function pathFor(folder, fileName, extension) {
 }
 
 // Uploads one file → { url, path }. Throws with a readable message on failure.
-export async function uploadFile(file, { folder, bucket = 'media', max = 2400 }) {
+// maxMB: the largest file allowed (Supabase's own limit must be at least this).
+export async function uploadFile(
+	file,
+	{ folder, bucket = 'media', max = 2400, maxMB = DEFAULT_MAX_MB }
+) {
 	const { blob, extension } = await prepare(file, max);
-	if (blob.size > MAX_FILE_SIZE) throw new Error(`${file.name}: file too large (max 50 MB)`);
+	if (blob.size > maxMB * 1024 * 1024) {
+		throw new Error(`${file.name}: file too large (max ${maxMB} MB)`);
+	}
 
 	const path = pathFor(folder, file.name, extension);
 	const storage = supabase().storage.from(bucket);

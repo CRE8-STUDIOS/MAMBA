@@ -17,6 +17,7 @@
 
 	// accept: 'image/*', 'video/*' or both. hint: a line under the tile.
 	// shape: the tile's shape, e.g. '4 / 3', '3 / 4' or '16 / 9'
+	// maxMB: largest file allowed (default 50 MB, see #lib/adminUpload.js)
 	let {
 		label,
 		name,
@@ -25,7 +26,8 @@
 		accept = 'image/*',
 		bucket = 'media',
 		hint,
-		shape = '4 / 3'
+		shape = '4 / 3',
+		maxMB = undefined
 	} = $props();
 
 	// A file chosen here (not saved yet) wins over the saved value
@@ -58,7 +60,7 @@
 		busy = true;
 		error = '';
 		try {
-			picked = (await uploadFile(file, { folder, bucket })).url;
+			picked = (await uploadFile(file, { folder, bucket, maxMB })).url;
 			removing = false;
 		} catch (e) {
 			error = e.message;
