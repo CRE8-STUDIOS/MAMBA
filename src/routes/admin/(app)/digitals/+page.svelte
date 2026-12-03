@@ -124,7 +124,8 @@
 				folder="digitals"
 				accept="video/*"
 				shape="16 / 9"
-				hint="Shown at the bottom of the page."
+				maxMB={500}
+				hint="Shown at the bottom of the page. Up to 500 MB."
 			/>
 		</div>
 	</section>
