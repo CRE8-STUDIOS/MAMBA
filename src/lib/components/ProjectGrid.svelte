@@ -134,11 +134,11 @@
 						     screen. Decorative like the photo, so hidden from screen
 						     readers and not focusable: the card itself is the link. -->
 						<video
-							src={project.cover.video}
+							src="{project.cover.video}#t=0.1"
 							muted
 							loop
 							playsinline
-							preload="none"
+							preload="metadata"
 							aria-hidden="true"
 							tabindex="-1"
 							use:coverVideo

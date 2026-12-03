@@ -43,11 +43,11 @@
 				<!-- A moving background: silent, on a loop, while on screen.
 				     Decorative and not focusable: the panel is the link. -->
 				<video
-					src={panel.image.video}
+					src="{panel.image.video}#t=0.1"
 					muted
 					loop
 					playsinline
-					preload="none"
+					preload="metadata"
 					aria-hidden="true"
 					tabindex="-1"
 					use:coverVideo

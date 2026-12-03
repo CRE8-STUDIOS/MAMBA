@@ -70,17 +70,14 @@ export function autoplay(node) {
 	};
 }
 
-// Svelte action for a moving cover on a Work card: silent and looping while
-// it's on screen, paused when you scroll away. There's nothing to click (the
-// card is a link), so with reduced motion, Data Saver or a slow connection it
-// doesn't move at all: it shows its first frame as a still photo instead.
+// Svelte action for a moving cover (a Work card or a /work panel): silent and
+// looping while it's on screen, paused when you scroll away. The HTML loads
+// just its first frame (src ending in #t=0.1, preload="metadata"), so without
+// JavaScript, with reduced motion, Data Saver or a slow connection it's a
+// still photo. There's nothing to click (the card is a link).
 export function coverVideo(node) {
 	node.muted = true;
-	if (slowConnection() || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-		node.preload = 'metadata';
-		node.src += '#t=0.1'; // load just enough to show the first frame
-		return;
-	}
+	if (slowConnection() || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
 	const observer = new IntersectionObserver(
 		([entry]) => (entry.isIntersecting ? node.play().catch(() => {}) : node.pause()),

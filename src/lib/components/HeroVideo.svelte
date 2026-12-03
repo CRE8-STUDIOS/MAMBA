@@ -89,6 +89,7 @@
 				onvolumechange={() => (muted = video.muted)}
 				{src}
 				{poster}
+				controls={!mounted}
 				loop
 				playsinline
 				preload="none"
