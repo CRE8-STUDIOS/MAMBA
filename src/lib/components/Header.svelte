@@ -13,6 +13,7 @@
 	import { page } from '$app/state';
 	import { afterNavigate } from '$app/navigation';
 	import { paintMenu } from '#lib/spray.js';
+	import { t } from '#lib/texts.js';
 
 	let { menuCharacter } = $props();
 
@@ -23,23 +24,29 @@
 	let links = $state([]);
 	let painter = $state();
 
-	const navItems = [
-		{ href: '/digitals', label: 'Digitals' },
-		{ href: '/portfolio', label: 'Portfolio' },
-		{ href: '/work', label: 'Work' }
-	];
+	// Words from the admin's Texts page (built-in words when empty)
+	const word = (key) => t(page.data.texts, key);
+
+	const navItems = $derived([
+		{ href: '/digitals', label: word('menu.digitals') },
+		{ href: '/portfolio', label: word('menu.portfolio') },
+		{ href: '/work', label: word('menu.work') }
+	]);
 
 	const isHome = $derived(page.route.id === '/');
 
 	// Pages where the logo is the page title, centred in the header.
 	// `small`: a small line under MAMBA (the Work section you're in),
 	// `graffiti`: the red graffiti word under that.
-	const lockups = {
-		'/portfolio': { graffiti: 'Portfolio' },
-		'/work': { graffiti: 'Work' },
-		'/work/modelling': { small: 'Modelling', graffiti: 'Work' },
-		'/work/content-creation': { small: 'Content creation', graffiti: 'Work' }
-	};
+	const lockups = $derived({
+		'/portfolio': { graffiti: word('header.portfolio') },
+		'/work': { graffiti: word('header.work') },
+		'/work/modelling': { small: word('header.modelling'), graffiti: word('header.work') },
+		'/work/content-creation': {
+			small: word('header.content_creation'),
+			graffiti: word('header.work')
+		}
+	});
 
 	// Project detail pages show "MAMBA × brand" instead. The project comes from
 	// the page's own load (page.data), so the header doesn't fetch anything.

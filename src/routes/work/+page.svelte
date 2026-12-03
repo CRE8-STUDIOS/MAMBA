@@ -8,18 +8,28 @@
 -->
 
 <script>
+	import { t } from '#lib/texts.js';
+
 	let { data } = $props();
 
 	// The two sections, with their background photo (resized in +layout.server.js)
 	const panels = $derived([
-		{ href: '/work/modelling', label: 'Model', image: data.workCovers.modelling },
-		{ href: '/work/content-creation', label: 'Content creation', image: data.workCovers.content }
+		{
+			href: '/work/modelling',
+			label: t(data.texts, 'work.model'),
+			image: data.workCovers.modelling
+		},
+		{
+			href: '/work/content-creation',
+			label: t(data.texts, 'work.content_creation'),
+			image: data.workCovers.content
+		}
 	]);
 </script>
 
 <svelte:head>
-	<title>Work · MAMBA</title>
-	<meta name="description" content="Modelling and content creation work by MAMBA." />
+	<title>{t(data.texts, 'menu.work')} · MAMBA</title>
+	<meta name="description" content={t(data.texts, 'meta.work_description')} />
 </svelte:head>
 
 <!-- The header shows WORK as the visible title; this one is for screen readers -->

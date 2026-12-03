@@ -16,6 +16,8 @@
 
 <script>
 	import { flip as flipSound } from '#lib/sound.js';
+	import { page as appPage } from '$app/state';
+	import { t } from '#lib/texts.js';
 	import { onMount } from 'svelte';
 	import { Spring } from 'svelte/motion';
 	import { curl, clampCorner } from '#lib/pageCurl.js';
@@ -819,7 +821,7 @@
 			tabindex={usable && !isOpen ? 0 : -1}
 			onclick={onCta}
 		>
-			{page === last ? 'Read again' : 'Look inside'}
+			{t(appPage.data.texts, page === last ? 'portfolio.read_again' : 'portfolio.look_inside')}
 		</button>
 
 		<!-- Scribbled X, like the one in the site menu, while open -->

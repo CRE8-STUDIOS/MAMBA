@@ -6,15 +6,14 @@
 <script>
 	import HeroVideo from '#lib/components/HeroVideo.svelte';
 
+	import { t } from '#lib/texts.js';
+
 	let { data } = $props();
 </script>
 
 <svelte:head>
-	<title>MAMBA · Model & content creator</title>
-	<meta
-		name="description"
-		content="MAMBA, model and content creator: digitals, portfolio and work."
-	/>
+	<title>{t(data.texts, 'meta.home_title')}</title>
+	<meta name="description" content={t(data.texts, 'meta.home_description')} />
 </svelte:head>
 
 <!-- The video is the visual title; this heading is for screen readers -->

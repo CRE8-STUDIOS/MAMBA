@@ -12,6 +12,7 @@
 	import Wall from '#lib/components/portfolio/Wall.svelte';
 	import Graffiti from '#lib/components/portfolio/Graffiti.svelte';
 	import Magazine from '#lib/components/portfolio/Magazine.svelte';
+	import { t } from '#lib/texts.js';
 
 	let { data } = $props();
 
@@ -49,8 +50,8 @@
 </script>
 
 <svelte:head>
-	<title>Portfolio · MAMBA</title>
-	<meta name="description" content="The MAMBA portfolio as a magazine to flip through." />
+	<title>{t(data.texts, 'menu.portfolio')} · MAMBA</title>
+	<meta name="description" content={t(data.texts, 'meta.portfolio_description')} />
 </svelte:head>
 
 <!-- The header shows PORTFOLIO; this heading is for screen readers -->

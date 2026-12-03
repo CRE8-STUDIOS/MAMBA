@@ -13,26 +13,23 @@
 	import { cubicOut } from 'svelte/easing';
 	import { reveal, imageFade } from '#lib/reveal.js';
 	import { sprayWord } from '#lib/spray.js';
+	import { t } from '#lib/texts.js';
 
 	let { title, data } = $props();
 
-	const labels = {
-		brand: 'Brands',
-		campaign: 'Campaign',
-		runway: 'Runway',
-		magazine: 'Magazine',
-		concept: 'Concepts'
-	};
+	// Filter names from the admin's Texts page (key filter.<type>)
+	const word = (key) => t(page.data.texts, key);
+	const label = (type) => word(`filter.${type}`);
 
 	// Name shown big on the right: the active filter, or ALL
-	const activeLabel = $derived(data.type ? labels[data.type] : 'All');
+	const activeLabel = $derived(data.type ? label(data.type) : word('filter.all'));
 
 	// The filter links: All first, then this category's types
 	const filters = $derived([
-		{ href: page.url.pathname, label: 'All', current: !data.type },
+		{ href: page.url.pathname, label: word('filter.all'), current: !data.type },
 		...data.types.map((type) => ({
 			href: `?type=${type}`,
-			label: labels[type],
+			label: label(type),
 			current: data.type === type
 		}))
 	]);
@@ -53,7 +50,7 @@
 <!-- Tab title with the filter, e.g. "Modelling – Runway · MAMBA" -->
 <svelte:head>
 	<title>{title}{data.type ? ` – ${activeLabel}` : ''} · MAMBA</title>
-	<meta name="description" content="{title} work by MAMBA." />
+	<meta name="description" content={word('meta.work_description')} />
 </svelte:head>
 
 <!-- The header shows the section name; this heading is for screen readers -->
@@ -149,7 +146,7 @@
 		{/each}
 	</ul>
 {:else}
-	<p class="empty font-graffiti">Nothing here yet</p>
+	<p class="empty font-graffiti">{word('work.empty')}</p>
 {/if}
 
 <style>

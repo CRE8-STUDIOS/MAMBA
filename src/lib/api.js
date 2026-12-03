@@ -43,6 +43,17 @@ export function getProfile(columns = '*') {
 	);
 }
 
+// The words the admin changed on the Texts page, as { key: word }. Keys that
+// aren't here use their built-in word (see #lib/texts.js).
+export async function getSiteTexts() {
+	const rows = await request(
+		'getSiteTexts',
+		supabase.from('site_text').select('key, value').neq('value', ''),
+		[]
+	);
+	return Object.fromEntries(rows.map((row) => [row.key, row.value]));
+}
+
 export function getDigitals() {
 	return request(
 		'getDigitals',

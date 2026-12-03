@@ -7,13 +7,14 @@
 	import DigitalsIntro from '#lib/components/DigitalsIntro.svelte';
 	import DigitalsGrid from '#lib/components/DigitalsGrid.svelte';
 	import IntroVideo from '#lib/components/IntroVideo.svelte';
+	import { t } from '#lib/texts.js';
 
 	let { data } = $props();
 </script>
 
 <svelte:head>
-	<title>Digitals · MAMBA</title>
-	<meta name="description" content="MAMBA digitals: measurements, sizes and natural photos." />
+	<title>{t(data.texts, 'menu.digitals')} · MAMBA</title>
+	<meta name="description" content={t(data.texts, 'meta.digitals_description')} />
 </svelte:head>
 
 <DigitalsIntro
