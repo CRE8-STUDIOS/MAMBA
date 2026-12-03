@@ -580,8 +580,12 @@
 
 {#if pages.length}
 	<div class="magazine" bind:this={root} style:--ease={EASE}>
+		<!-- role + label: the book reacts to swipes and the pointer, so screen
+		     readers announce it as one named thing -->
 		<div
 			bind:this={book}
+			role="group"
+			aria-label="Magazine"
 			class="book"
 			class:arrived
 			class:usable

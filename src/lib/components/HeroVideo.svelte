@@ -80,6 +80,8 @@
 <section class="hero">
 	<div class="frame">
 		{#if src}
+			<!-- No captions: the home video is music and images, nobody speaks -->
+			<!-- svelte-ignore a11y_media_has_caption -->
 			<video
 				bind:this={video}
 				bind:paused
