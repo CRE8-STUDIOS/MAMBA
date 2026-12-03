@@ -1,7 +1,7 @@
 <!--
-  "Words on this page" in an admin editor: every fixed word of one page
+  The "Text" card in an admin editor: every fixed bit of text of one page
   (#lib/texts.js), grouped under small headings, with its own Save button.
-  Each field shows the built-in word in grey; leave it empty to keep it.
+  Each field shows the original text in grey; leave it empty to keep it.
   Posts to the editor's ?/texts action (saveTexts in #lib/server/admin.js).
 -->
 
@@ -33,9 +33,9 @@
 		({ update }) =>
 			update({ reset: false })}
 >
-	<h2>Words on this page</h2>
+	<h2>Text</h2>
 	<p class="lead">
-		The grey word is what the site shows now. Type to change it, or leave it empty to keep it.
+		Change any text on this page. Leave a field empty to keep the text shown in grey.
 	</p>
 
 	{#each groups as [group, texts] (group)}
@@ -52,7 +52,7 @@
 		</fieldset>
 	{/each}
 
-	<button class="button" type="submit">Save words</button>
+	<button class="button" type="submit">Save text</button>
 </form>
 
 <style>
@@ -63,14 +63,11 @@
 		border: 0;
 	}
 
-	/* Small grey heading above each group of words */
+	/* Small heading above each group of texts */
 	legend {
 		margin-bottom: 0.75rem;
-		font-size: 0.8rem;
+		font-size: 0.95rem;
 		font-weight: 600;
-		text-transform: uppercase;
-		letter-spacing: 0.06em;
-		color: var(--admin-muted);
 	}
 
 	.grid {

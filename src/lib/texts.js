@@ -153,31 +153,31 @@ export const TEXTS = {
 	// Page titles and descriptions (browser tab, search results, link previews)
 	'meta.home_title': {
 		page: 'home',
-		group: 'Search results & browser tab',
+		group: 'Page title in Google',
 		label: 'Title',
 		value: 'MAMBA · Model & content creator'
 	},
 	'meta.home_description': {
 		page: 'home',
-		group: 'Search results & browser tab',
+		group: 'Page title in Google',
 		label: 'Description',
 		value: 'MAMBA, model and content creator: digitals, portfolio and work.'
 	},
 	'meta.digitals_description': {
 		page: 'digitals',
-		group: 'Search results & browser tab',
+		group: 'Page title in Google',
 		label: 'Description',
 		value: 'MAMBA digitals: measurements, sizes and natural photos.'
 	},
 	'meta.portfolio_description': {
 		page: 'portfolio',
-		group: 'Search results & browser tab',
+		group: 'Page title in Google',
 		label: 'Description',
 		value: 'The MAMBA portfolio as a magazine to flip through.'
 	},
 	'meta.work_description': {
 		page: 'work',
-		group: 'Search results & browser tab',
+		group: 'Page title in Google',
 		label: 'Description',
 		value: 'Modelling and content creation work by MAMBA.'
 	}

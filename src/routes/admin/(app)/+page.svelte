@@ -12,7 +12,7 @@
 		{
 			href: '/admin/home',
 			title: 'Home',
-			text: 'The video, its poster photo, the menu character and the menu words.'
+			text: 'The video, its poster photo, the menu character and the menu text.'
 		},
 		{
 			href: '/admin/digitals',
@@ -27,7 +27,7 @@
 		{
 			href: '/admin/work',
 			title: 'Work',
-			text: 'Every modelling and content creation project, and the filter words.'
+			text: 'Every modelling and content creation project, and the filter names.'
 		},
 		{
 			href: '/admin/admins',
