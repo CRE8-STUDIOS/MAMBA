@@ -1,7 +1,7 @@
 <!--
   Admin → Work (/admin/work): the two photos of the /work page, both project
   lists (open to edit, on/off the site, move, delete, add a new one) and the
-  page's words.
+  page's text.
 -->
 
 <script>

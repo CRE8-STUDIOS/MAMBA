@@ -44,7 +44,7 @@ export function getProfile(columns = '*') {
 	);
 }
 
-// The words the admin changed on the Texts page, as { key: word }. Keys that
+// The texts the admin changed, as { key: text }. Keys that
 // aren't here use their built-in word (see #lib/texts.js).
 export async function getSiteTexts() {
 	const rows = await request(
@@ -141,7 +141,7 @@ function getProjects({ category, type } = {}) {
 	return request('getProjects', query, []);
 }
 
-// One published project with its gallery (sorted). Filtering on category too
+// One published project with its blocks (sorted). Filtering on category too
 // means /work/modelling/cold-culture is a 404, not the content creation project.
 // Selects every column on purpose, so hero_url, hero_type and each image's
 // media_type come through for the detail page without listing them here.

@@ -1,5 +1,5 @@
 <!--
-  Adding several photos/videos at once (digitals, a project's gallery, the
+  Adding several photos/videos at once (digitals, a project's page, the
   magazine pages): a wide dashed area you click, or drop files on. Used
   inside a form that posts to an "add" action.
   With JavaScript: the files are uploaded straight to storage, then the form

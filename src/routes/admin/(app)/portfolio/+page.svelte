@@ -2,7 +2,7 @@
   Admin → Portfolio (/admin/portfolio): the magazine on the Portfolio page:
   the big title on the cover and "on the site", the pages in reading order (each with a
   description, a credit and the point that stays in view on phones), and the
-  page's words.
+  page's text.
 -->
 
 <script>

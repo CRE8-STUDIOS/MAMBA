@@ -57,7 +57,7 @@ export const actions = {
 		return done(
 			await locals.supabase
 				.from('magazine_issues')
-				.insert({ slug: 'issue-01', issue_label: 'Issue 01', is_published: false })
+				.insert({ slug: 'issue-01', is_published: false })
 				.select('id'),
 			'Magazine created'
 		);

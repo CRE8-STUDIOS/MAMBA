@@ -102,7 +102,7 @@ export const actions = {
 		return reorder(locals, 'projects', form, { scope: { category: data?.category } });
 	},
 
-	// Deletes the project, its gallery (by the database) and all its files
+	// Deletes the project, its blocks (by the database) and all its files
 	delete: async ({ request, locals }) => {
 		await requireAdmin(locals);
 		const id = (await request.formData()).get('id');

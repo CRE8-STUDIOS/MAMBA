@@ -20,7 +20,7 @@
 
 	let { title, data } = $props();
 
-	// Filter names from the admin's Texts page (key filter.<type>)
+	// Filter names, changeable in the admin (key filter.<type>)
 	const word = (key) => t(page.data.texts, key);
 	const label = (type) => word(`filter.${type}`);
 

@@ -25,7 +25,7 @@
 	let links = $state([]);
 	let painter = $state();
 
-	// Words from the admin's Texts page (built-in words when empty)
+	// Texts set in the admin (the built-in ones when empty)
 	const word = (key) => t(page.data.texts, key);
 
 	const navItems = $derived([

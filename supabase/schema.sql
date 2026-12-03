@@ -199,13 +199,13 @@ create index if not exists projects_category_type_idx
 
 
 -- -----------------------------------------------------------------------------
--- 4. PROJECT_IMAGES — gallery images on a project detail page
+-- 4. PROJECT_IMAGES — the blocks of a project detail page (photos, videos, texts)
 -- -----------------------------------------------------------------------------
 
 create table if not exists public.project_images (
   id          uuid primary key default gen_random_uuid(),
 
-  -- Deleting a project deletes its gallery images too.
+  -- Deleting a project deletes its blocks too.
   project_id  uuid not null
               references public.projects (id) on delete cascade,
 
@@ -308,7 +308,7 @@ grant insert, update, delete
 -- 7. ROW LEVEL SECURITY
 -- With RLS on, nobody can read or write a row unless a policy allows it.
 --   • Visitors (anon) can read everything public.
---   • Unpublished projects — and their gallery images — are hidden from them.
+--   • Unpublished projects — and their blocks — are hidden from them.
 --   • Admins (emails in public.admins, see section 7b) can read everything,
 --     including drafts, and can insert, update and delete. Other signed-in
 --     users have no extra rights.
@@ -362,7 +362,7 @@ drop policy if exists "project_images: public read published" on public.project_
 drop policy if exists "project_images: authenticated read all" on public.project_images;
 drop policy if exists "project_images: authenticated write"   on public.project_images;
 
--- Visitors only see images whose project is published, so a draft's gallery
+-- Visitors only see blocks whose project is published, so a draft's page
 -- can't be read early by querying this table directly.
 create policy "project_images: public read published"
   on public.project_images for select
@@ -658,7 +658,7 @@ values (
 )
 on conflict (slug) do nothing;
 
--- Two gallery images for cold-culture (only added if it has none yet)
+-- Two photo blocks for cold-culture (only added if it has none yet)
 insert into public.project_images (project_id, image_url, alt_text, sort_order)
 select p.id, img.image_url, img.alt_text, img.sort_order
 from public.projects p
