@@ -243,6 +243,10 @@ alter table public.project_images add constraint project_images_content_check
 comment on table public.project_images is
   'The blocks of one project''s detail page: photos, videos and texts, half or full width.';
 
+-- Videos can get a sound on/off button (migrations/20261203150000_video_sound.sql)
+alter table public.project_images add column if not exists has_sound boolean not null default false;
+alter table public.projects add column if not exists hero_sound boolean not null default false;
+
 -- The detail page asks for "images of project X, in order", so one index on
 -- both columns covers the lookup and the sorting (and the foreign key).
 create index if not exists project_images_project_sort_idx
