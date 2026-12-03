@@ -222,10 +222,26 @@ create table if not exists public.project_images (
 alter table public.project_images add column if not exists media_type text not null default 'image';
 alter table public.project_images drop constraint if exists project_images_media_type_check;
 alter table public.project_images add constraint project_images_media_type_check
-  check (media_type in ('image', 'video'));
+  check (media_type in ('image', 'video', 'text'));
+
+-- The detail page is built from these rows as blocks (see
+-- migrations/20261203140000_project_blocks.sql): a photo, a video or a text,
+-- half the width or the full width.
+alter table public.project_images alter column image_url drop not null;
+alter table public.project_images add column if not exists body text;
+alter table public.project_images add column if not exists size text not null default 'half';
+alter table public.project_images drop constraint if exists project_images_size_check;
+alter table public.project_images add constraint project_images_size_check
+  check (size in ('half', 'full'));
+alter table public.project_images drop constraint if exists project_images_content_check;
+alter table public.project_images add constraint project_images_content_check
+  check (
+    (media_type = 'text' and body is not null)
+    or (media_type <> 'text' and image_url is not null)
+  );
 
 comment on table public.project_images is
-  'Gallery images for one project''s detail page.';
+  'The blocks of one project''s detail page: photos, videos and texts, half or full width.';
 
 -- The detail page asks for "images of project X, in order", so one index on
 -- both columns covers the lookup and the sorting (and the foreign key).
