@@ -3,29 +3,35 @@
 // Done here so the page components never touch Supabase.
 
 import { getProfile, getDigitals, resized } from '#lib/api.js';
+import { t } from '#lib/texts.js';
 
-// Profile columns shown as measurements, in reading order (down each column)
+// Profile columns shown as measurements, in reading order (down each column),
+// with the key of their label in texts.js
 const MEASUREMENTS = [
-	['Height', 'height_cm', 'cm'],
-	['Bust', 'bust_cm', 'cm'],
-	['Waist', 'waist_cm', 'cm'],
-	['Hips', 'hips_cm', 'cm'],
-	['Top', 'top_size'],
-	['Bottom', 'bottom_size'],
-	['Shoes', 'shoe_size'],
-	['Hair', 'hair'],
-	['Eyes', 'eyes']
+	['digitals.height', 'height_cm', 'cm'],
+	['digitals.bust', 'bust_cm', 'cm'],
+	['digitals.waist', 'waist_cm', 'cm'],
+	['digitals.hips', 'hips_cm', 'cm'],
+	['digitals.top', 'top_size'],
+	['digitals.bottom', 'bottom_size'],
+	['digitals.shoes', 'shoe_size'],
+	['digitals.hair', 'hair'],
+	['digitals.eyes', 'eyes']
 ];
 
-export async function load() {
-	// '*' so a column that isn't in the database yet (intro_video_url) is just empty
-	const [profile, digitals] = await Promise.all([getProfile(), getDigitals()]);
+export async function load({ parent }) {
+	// '*' so a column that isn't in the database yet (intro_video_url) is just
+	// empty. The texts come from the layout; all three are fetched side by side.
+	const [profile, digitals, { texts }] = await Promise.all([getProfile(), getDigitals(), parent()]);
 	const p = profile ?? {};
 
 	// Only measurements that are filled in, e.g. "Height: 174 cm"
 	const measurements = MEASUREMENTS.filter(
 		([, column]) => p[column] != null && p[column] !== ''
-	).map(([label, column, unit]) => ({ label, value: unit ? `${p[column]} ${unit}` : p[column] }));
+	).map(([key, column, unit]) => ({
+		label: t(texts, key),
+		value: unit ? `${p[column]} ${unit}` : p[column]
+	}));
 
 	// Always four tiles; missing photos become grey placeholders
 	const photos = digitals
@@ -43,10 +49,10 @@ export async function load() {
 		photos,
 		// Social links only when they're filled in
 		links: [
-			{ href: '/portfolio', label: 'Portfolio' },
-			{ href: '/work', label: 'Work' },
-			{ href: p.instagram_url, label: 'Instagram', external: true },
-			{ href: p.tiktok_url, label: 'TikTok', external: true }
+			{ href: '/portfolio', label: t(texts, 'digitals.link_portfolio') },
+			{ href: '/work', label: t(texts, 'digitals.link_work') },
+			{ href: p.instagram_url, label: t(texts, 'digitals.link_instagram'), external: true },
+			{ href: p.tiktok_url, label: t(texts, 'digitals.link_tiktok'), external: true }
 		].filter((link) => link.href)
 	};
 }

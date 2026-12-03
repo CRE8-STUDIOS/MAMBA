@@ -222,10 +222,30 @@ create table if not exists public.project_images (
 alter table public.project_images add column if not exists media_type text not null default 'image';
 alter table public.project_images drop constraint if exists project_images_media_type_check;
 alter table public.project_images add constraint project_images_media_type_check
-  check (media_type in ('image', 'video'));
+  check (media_type in ('image', 'video', 'text'));
+
+-- The detail page is built from these rows as blocks (see
+-- migrations/20261203140000_project_blocks.sql): a photo, a video or a text,
+-- half the width or the full width.
+alter table public.project_images alter column image_url drop not null;
+alter table public.project_images add column if not exists body text;
+alter table public.project_images add column if not exists size text not null default 'half';
+alter table public.project_images drop constraint if exists project_images_size_check;
+alter table public.project_images add constraint project_images_size_check
+  check (size in ('half', 'full'));
+alter table public.project_images drop constraint if exists project_images_content_check;
+alter table public.project_images add constraint project_images_content_check
+  check (
+    (media_type = 'text' and body is not null)
+    or (media_type <> 'text' and image_url is not null)
+  );
 
 comment on table public.project_images is
-  'Gallery images for one project''s detail page.';
+  'The blocks of one project''s detail page: photos, videos and texts, half or full width.';
+
+-- Videos can get a sound on/off button (migrations/20261203150000_video_sound.sql)
+alter table public.project_images add column if not exists has_sound boolean not null default false;
+alter table public.projects add column if not exists hero_sound boolean not null default false;
 
 -- The detail page asks for "images of project X, in order", so one index on
 -- both columns covers the lookup and the sorting (and the foreign key).
@@ -289,8 +309,9 @@ grant insert, update, delete
 -- With RLS on, nobody can read or write a row unless a policy allows it.
 --   • Visitors (anon) can read everything public.
 --   • Unpublished projects — and their gallery images — are hidden from them.
---   • Signed-in users (authenticated) can read everything, including drafts,
---     and can insert, update and delete.
+--   • Admins (emails in public.admins, see section 7b) can read everything,
+--     including drafts, and can insert, update and delete. Other signed-in
+--     users have no extra rights.
 -- -----------------------------------------------------------------------------
 
 alter table public.profile           enable row level security;
@@ -310,13 +331,6 @@ create policy "profile: public read"
   to anon, authenticated
   using (true);
 
--- "for all" covers insert, update and delete (select is already covered above).
-create policy "profile: authenticated write"
-  on public.profile for all
-  to authenticated
-  using (true)
-  with check (true);
-
 
 -- ---- digitals --------------------------------------------------------------
 
@@ -328,12 +342,6 @@ create policy "digitals: public read"
   to anon, authenticated
   using (true);
 
-create policy "digitals: authenticated write"
-  on public.digitals for all
-  to authenticated
-  using (true)
-  with check (true);
-
 
 -- ---- projects --------------------------------------------------------------
 
@@ -344,20 +352,8 @@ drop policy if exists "projects: authenticated write"   on public.projects;
 -- Visitors only see published projects.
 create policy "projects: public read published"
   on public.projects for select
-  to anon
+  to anon, authenticated
   using (is_published = true);
-
--- Signed-in users also see drafts, so you can preview and edit them.
-create policy "projects: authenticated read all"
-  on public.projects for select
-  to authenticated
-  using (true);
-
-create policy "projects: authenticated write"
-  on public.projects for all
-  to authenticated
-  using (true)
-  with check (true);
 
 
 -- ---- project_images --------------------------------------------------------
@@ -370,7 +366,7 @@ drop policy if exists "project_images: authenticated write"   on public.project_
 -- can't be read early by querying this table directly.
 create policy "project_images: public read published"
   on public.project_images for select
-  to anon
+  to anon, authenticated
   using (
     exists (
       select 1
@@ -379,17 +375,6 @@ create policy "project_images: public read published"
         and p.is_published = true
     )
   );
-
-create policy "project_images: authenticated read all"
-  on public.project_images for select
-  to authenticated
-  using (true);
-
-create policy "project_images: authenticated write"
-  on public.project_images for all
-  to authenticated
-  using (true)
-  with check (true);
 
 
 -- ---- portfolio_spreads -----------------------------------------------------
@@ -402,18 +387,218 @@ create policy "portfolio_spreads: public read"
   to anon, authenticated
   using (true);
 
-create policy "portfolio_spreads: authenticated write"
-  on public.portfolio_spreads for all
+
+-- -----------------------------------------------------------------------------
+-- 7b. ADMIN ACCESS, SITE TEXTS AND ADMIN STORAGE RULES
+-- Same as supabase/migrations/20261203120000_admin.sql. The magazine tables
+-- (migrations/20261130130000_magazine.sql) must exist before this part runs.
+-- -----------------------------------------------------------------------------
+
+-- ---- Who is an admin ---------------------------------------------------------
+
+create table if not exists public.admins (
+  email text primary key
+);
+
+comment on table public.admins is
+  'Emails that may edit the site. Add one with: insert into public.admins (email) values (''you@example.com'');';
+
+-- No policies: the list can't be read or changed through the API at all.
+alter table public.admins enable row level security;
+
+-- True when the signed-in user's email is in public.admins. "security definer"
+-- lets it look in admins even though nobody can read that table directly.
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.admins where email = (auth.jwt() ->> 'email')
+  );
+$$;
+
+
+-- ---- Every fixed word on the site ----------------------------------------------
+-- One row per text, e.g. key 'menu.work' → value 'Work'. The site shows its
+-- built-in word when a key has no row or an empty value.
+
+create table if not exists public.site_text (
+  key        text primary key check (key ~ '^[a-z0-9_.]+$'),
+  value      text not null default '',
+  updated_at timestamptz not null default now()
+);
+
+comment on table public.site_text is
+  'Fixed words on the site (menu, buttons, labels, page titles). Empty = the built-in word.';
+
+alter table public.site_text enable row level security;
+
+drop trigger if exists site_text_set_updated_at on public.site_text;
+create trigger site_text_set_updated_at
+  before update on public.site_text
+  for each row execute function public.set_updated_at();
+
+drop policy if exists "site_text: public read" on public.site_text;
+create policy "site_text: public read"
+  on public.site_text for select
+  to anon, authenticated
+  using (true);
+
+
+-- ---- Admin-only writing on every content table ---------------------------------
+-- The old "authenticated write" / "authenticated read all" policies let any
+-- signed-in user in; they are replaced by one "admin all" policy per table.
+-- Visitors keep reading what is published, signed in or not.
+
+grant select, insert, update, delete
+  on public.profile, public.digitals, public.projects, public.project_images,
+     public.portfolio_spreads, public.magazine_issues, public.magazine_pages, public.site_text
+  to authenticated;
+
+drop policy if exists "profile: authenticated write"            on public.profile;
+drop policy if exists "digitals: authenticated write"           on public.digitals;
+drop policy if exists "projects: authenticated read all"        on public.projects;
+drop policy if exists "projects: authenticated write"           on public.projects;
+drop policy if exists "project_images: authenticated read all"  on public.project_images;
+drop policy if exists "project_images: authenticated write"     on public.project_images;
+drop policy if exists "portfolio_spreads: authenticated write"  on public.portfolio_spreads;
+
+-- Published projects and their galleries: readable by everyone again (before,
+-- signed-in users read them through the policy that is now gone)
+drop policy if exists "projects: public read published" on public.projects;
+create policy "projects: public read published"
+  on public.projects for select
+  to anon, authenticated
+  using (is_published = true);
+
+drop policy if exists "project_images: public read published" on public.project_images;
+create policy "project_images: public read published"
+  on public.project_images for select
+  to anon, authenticated
+  using (
+    exists (
+      select 1 from public.projects p
+      where p.id = project_images.project_id and p.is_published = true
+    )
+  );
+
+-- Admins: read everything (drafts too), add, change and delete
+do $$
+declare
+  t text;
+begin
+  foreach t in array array[
+    'profile', 'digitals', 'projects', 'project_images', 'portfolio_spreads',
+    'magazine_issues', 'magazine_pages', 'site_text'
+  ] loop
+    execute format('drop policy if exists "%1$s: admin all" on public.%1$I', t);
+    execute format(
+      'create policy "%1$s: admin all" on public.%1$I for all to authenticated
+         using (public.is_admin()) with check (public.is_admin())',
+      t
+    );
+  end loop;
+end $$;
+
+
+-- ---- Storage: only admins upload, replace and delete files ---------------------
+-- Both buckets stay public (every file has a link the site shows). Storage
+-- only deletes files the user may also select, so admins get a select policy.
+
+drop policy if exists "media: authenticated upload" on storage.objects;
+drop policy if exists "media: authenticated update" on storage.objects;
+drop policy if exists "media: authenticated delete" on storage.objects;
+
+do $$
+declare
+  b text;
+begin
+  foreach b in array array['media', 'magazine'] loop
+    execute format('drop policy if exists "%1$s: admin select" on storage.objects', b);
+    execute format('drop policy if exists "%1$s: admin upload" on storage.objects', b);
+    execute format('drop policy if exists "%1$s: admin update" on storage.objects', b);
+    execute format('drop policy if exists "%1$s: admin delete" on storage.objects', b);
+
+    execute format(
+      'create policy "%1$s: admin select" on storage.objects for select to authenticated
+         using (bucket_id = %1$L and public.is_admin())', b);
+    execute format(
+      'create policy "%1$s: admin upload" on storage.objects for insert to authenticated
+         with check (bucket_id = %1$L and public.is_admin())', b);
+    execute format(
+      'create policy "%1$s: admin update" on storage.objects for update to authenticated
+         using (bucket_id = %1$L and public.is_admin())
+         with check (bucket_id = %1$L and public.is_admin())', b);
+    execute format(
+      'create policy "%1$s: admin delete" on storage.objects for delete to authenticated
+         using (bucket_id = %1$L and public.is_admin())', b);
+  end loop;
+end $$;
+
+
+-- ---- Add the admin(s) ----------------------------------------------------------
+-- Replace with the email you sign in with (the account itself is made in
+-- Supabase: Authentication → Users → Add user):
+-- insert into public.admins (email) values ('you@example.com') on conflict do nothing;
+
+
+-- ---- Invite-only accounts (same as migrations/20261203130000_admin_signup.sql) ----
+
+-- ---- Refuse new accounts for emails that aren't invited ----------------------
+
+create or replace function public.only_invited_signups()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not exists (select 1 from public.admins where lower(email) = lower(new.email)) then
+    raise exception 'This email is not invited to the MAMBA admin';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists only_invited_signups on auth.users;
+create trigger only_invited_signups
+  before insert on auth.users
+  for each row execute function public.only_invited_signups();
+
+
+-- ---- Admins can manage the list of admins --------------------------------------
+-- They can see it, add an email and remove one, but never their own email,
+-- so nobody can lock themselves (and with that everyone) out by accident.
+
+grant select, insert, delete on public.admins to authenticated;
+
+drop policy if exists "admins: admin read" on public.admins;
+create policy "admins: admin read"
+  on public.admins for select
   to authenticated
-  using (true)
-  with check (true);
+  using (public.is_admin());
+
+drop policy if exists "admins: admin add" on public.admins;
+create policy "admins: admin add"
+  on public.admins for insert
+  to authenticated
+  with check (public.is_admin());
+
+drop policy if exists "admins: admin remove others" on public.admins;
+create policy "admins: admin remove others"
+  on public.admins for delete
+  to authenticated
+  using (public.is_admin() and email <> (auth.jwt() ->> 'email'));
 
 
 -- -----------------------------------------------------------------------------
 -- 8. STORAGE — public bucket "media" for images and videos
 -- A public bucket serves files at
 --   https://<project>.supabase.co/storage/v1/object/public/media/<path>
--- to anyone. Uploading, replacing and deleting require a signed-in user.
+-- to anyone. Uploading, replacing and deleting are for admins only (7b).
 -- -----------------------------------------------------------------------------
 
 insert into storage.buckets (id, name, public)
@@ -429,23 +614,6 @@ drop policy if exists "media: authenticated delete" on storage.objects;
 create policy "media: public read"
   on storage.objects for select
   to anon, authenticated
-  using (bucket_id = 'media');
-
-create policy "media: authenticated upload"
-  on storage.objects for insert
-  to authenticated
-  with check (bucket_id = 'media');
-
--- Needed to overwrite a file (upsert) or rename/move it.
-create policy "media: authenticated update"
-  on storage.objects for update
-  to authenticated
-  using (bucket_id = 'media')
-  with check (bucket_id = 'media');
-
-create policy "media: authenticated delete"
-  on storage.objects for delete
-  to authenticated
   using (bucket_id = 'media');
 
 

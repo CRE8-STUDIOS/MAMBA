@@ -3,7 +3,9 @@
   /work/content-creation. Filters are links that set ?type=…, so a filtered
   view can be shared; "All" links back to the page without a param.
   Top: the filters on the left, the active filter's name very big on the
-  right. Below: the projects as portrait cards, two per row.
+  right. Below: the projects as portrait cards, two per row. Campaigns are
+  different: their card takes the whole row (the space of two) and its cover
+  is a video.
 -->
 
 <script>
@@ -13,26 +15,24 @@
 	import { cubicOut } from 'svelte/easing';
 	import { reveal, imageFade } from '#lib/reveal.js';
 	import { sprayWord } from '#lib/spray.js';
+	import { t } from '#lib/texts.js';
+	import { coverVideo } from '#lib/video.js';
 
 	let { title, data } = $props();
 
-	const labels = {
-		brand: 'Brands',
-		campaign: 'Campaign',
-		runway: 'Runway',
-		magazine: 'Magazine',
-		concept: 'Concepts'
-	};
+	// Filter names from the admin's Texts page (key filter.<type>)
+	const word = (key) => t(page.data.texts, key);
+	const label = (type) => word(`filter.${type}`);
 
 	// Name shown big on the right: the active filter, or ALL
-	const activeLabel = $derived(data.type ? labels[data.type] : 'All');
+	const activeLabel = $derived(data.type ? label(data.type) : word('filter.all'));
 
 	// The filter links: All first, then this category's types
 	const filters = $derived([
-		{ href: page.url.pathname, label: 'All', current: !data.type },
+		{ href: page.url.pathname, label: word('filter.all'), current: !data.type },
 		...data.types.map((type) => ({
 			href: `?type=${type}`,
-			label: labels[type],
+			label: label(type),
 			current: data.type === type
 		}))
 	]);
@@ -53,7 +53,7 @@
 <!-- Tab title with the filter, e.g. "Modelling – Runway · MAMBA" -->
 <svelte:head>
 	<title>{title}{data.type ? ` – ${activeLabel}` : ''} · MAMBA</title>
-	<meta name="description" content="{title} work by MAMBA." />
+	<meta name="description" content={word('meta.work_description')} />
 </svelte:head>
 
 <!-- The header shows the section name; this heading is for screen readers -->
@@ -126,16 +126,30 @@
 {#if data.projects.length}
 	<ul class="grid">
 		{#each data.projects as project, i (project.id)}
-			<li animate:flip={glide} out:fade={leave}>
+			<li class:wide={project.type === 'campaign'} animate:flip={glide} out:fade={leave}>
 				<!-- The whole card is the link; neighbours fade in one after the other -->
 				<a class="card" href={project.url} use:reveal={(i % 2) * 120}>
-					{#if project.cover}
+					{#if project.cover?.video}
+						<!-- A moving cover (campaigns): silent, on a loop, only while on
+						     screen. Decorative like the photo, so hidden from screen
+						     readers and not focusable: the card itself is the link. -->
+						<video
+							src={project.cover.video}
+							muted
+							loop
+							playsinline
+							preload="none"
+							aria-hidden="true"
+							tabindex="-1"
+							use:coverVideo
+						></video>
+					{:else if project.cover}
 						<!-- Decorative: the title is the link text. Several sizes:
 						     half the screen, or all of it on phones. -->
 						<img
 							src={project.cover.src}
 							srcset={project.cover.srcset}
-							sizes="(max-width: 700px) 100vw, 50vw"
+							sizes={project.type === 'campaign' ? '100vw' : '(max-width: 700px) 100vw, 50vw'}
 							alt=""
 							loading="lazy"
 							decoding="async"
@@ -143,13 +157,13 @@
 						/>
 					{/if}
 					<h2 class="card-title font-graffiti">{project.title}</h2>
-					<span class="arrow" aria-hidden="true"></span>
+					<span class="arrow-outline" aria-hidden="true"><span class="arrow"></span></span>
 				</a>
 			</li>
 		{/each}
 	</ul>
 {:else}
-	<p class="empty font-graffiti">Nothing here yet</p>
+	<p class="empty font-graffiti">{word('work.empty')}</p>
 {/if}
 
 <style>
@@ -290,12 +304,25 @@
 	}
 
 	/* ---- Grid: two portrait cards per row ---- */
+	/* dense: when a campaign takes a whole row, the next normal card moves up
+	   into the gap it would leave, so there are no holes */
 	.grid {
 		display: grid;
 		grid-template-columns: 1fr 1fr;
+		grid-auto-flow: row dense;
 		gap: var(--space-md);
 		padding: 0 var(--page-gutter) var(--space-2xl);
 		background-color: var(--color-bg);
+	}
+
+	/* A campaign takes the whole row: as tall as the cards next to it would
+	   be, so twice as wide (3:2) */
+	.wide {
+		grid-column: 1 / -1;
+	}
+
+	.wide .card {
+		aspect-ratio: 3 / 2;
 	}
 
 	/* Fixed 3:4 shape, so nothing jumps while the photos load */
@@ -307,7 +334,8 @@
 		background-color: var(--color-surface);
 	}
 
-	.card img {
+	.card img,
+	.card video {
 		position: absolute;
 		inset: 0;
 		width: 100%;
@@ -323,7 +351,17 @@
 		right: var(--space-md);
 		font-size: var(--text-lg);
 		line-height: 1.1;
-		color: var(--color-text);
+		/* White with a thin black outline, so it reads on any photo or video */
+		color: var(--color-white);
+		text-shadow:
+			-1px -1px 0 var(--color-black),
+			1px -1px 0 var(--color-black),
+			-1px 1px 0 var(--color-black),
+			1px 1px 0 var(--color-black),
+			0 -1px 0 var(--color-black),
+			0 1px 0 var(--color-black),
+			-1px 0 0 var(--color-black),
+			1px 0 0 var(--color-black);
 	}
 
 	/* Round arrow button: a scribbled circle and arrow in the style of the
@@ -334,14 +372,29 @@
 		bottom: var(--space-md);
 		width: var(--space-lg);
 		aspect-ratio: 1;
-		background-color: var(--color-text);
+		background-color: var(--color-white);
 		mask: url('/icons/arrow-right.svg') center / contain no-repeat;
 		transition: transform var(--duration) var(--ease-out);
 	}
 
+	/* The same thin black outline as the title. A mask cuts off shadows, so
+	   it's drawn on the wrapper around the arrow. */
+	.arrow-outline {
+		position: absolute;
+		right: var(--space-md);
+		bottom: var(--space-md);
+		filter: drop-shadow(1px 0 0 var(--color-black)) drop-shadow(-1px 0 0 var(--color-black))
+			drop-shadow(0 1px 0 var(--color-black)) drop-shadow(0 -1px 0 var(--color-black));
+	}
+
+	.arrow-outline .arrow {
+		position: static;
+		display: block;
+	}
+
 	/* Hover or keyboard focus: the photo zooms a little, the arrow nudges right */
-	.card:hover img,
-	.card:focus-visible img {
+	.card:hover :is(img, video),
+	.card:focus-visible :is(img, video) {
 		transform: scale(1.05);
 	}
 
@@ -391,13 +444,14 @@
 		}
 
 		.card img,
+		.card video,
 		.arrow,
 		.filter {
 			transition: none;
 		}
 
-		.card:hover img,
-		.card:focus-visible img,
+		.card:hover :is(img, video),
+		.card:focus-visible :is(img, video),
 		.card:hover .arrow,
 		.card:focus-visible .arrow {
 			transform: none;

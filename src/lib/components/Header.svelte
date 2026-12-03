@@ -5,14 +5,16 @@
   On Portfolio and the Work pages the logo is the page title, centred, with
   the section name under it in red graffiti (see `lockup` below). On a project
   detail page it reads "MAMBA × brand".
-  The Work pages have a back button on the left (hidden while the menu is open). Over a photo (/work,
-  project detail) it gets a shadow from the top in the background colour.
+  The Work pages below the choice page have a back button on the left
+  (hidden while the menu is open). Over a photo (a project detail page) it
+  gets a shadow from the top in the background colour.
 -->
 
 <script>
 	import { page } from '$app/state';
 	import { afterNavigate } from '$app/navigation';
 	import { paintMenu } from '#lib/spray.js';
+	import { t } from '#lib/texts.js';
 
 	let { menuCharacter } = $props();
 
@@ -23,28 +25,36 @@
 	let links = $state([]);
 	let painter = $state();
 
-	const navItems = [
-		{ href: '/digitals', label: 'Digitals' },
-		{ href: '/portfolio', label: 'Portfolio' },
-		{ href: '/work', label: 'Work' }
-	];
+	// Words from the admin's Texts page (built-in words when empty)
+	const word = (key) => t(page.data.texts, key);
+
+	const navItems = $derived([
+		{ href: '/digitals', label: word('menu.digitals') },
+		{ href: '/portfolio', label: word('menu.portfolio') },
+		{ href: '/work', label: word('menu.work') }
+	]);
 
 	const isHome = $derived(page.route.id === '/');
 
 	// Pages where the logo is the page title, centred in the header.
 	// `small`: a small line under MAMBA (the Work section you're in),
 	// `graffiti`: the red graffiti word under that.
-	const lockups = {
-		'/portfolio': { graffiti: 'Portfolio' },
-		'/work': { graffiti: 'Work' },
-		'/work/modelling': { small: 'Modelling', graffiti: 'Work' },
-		'/work/content-creation': { small: 'Content creation', graffiti: 'Work' }
-	};
+	const lockups = $derived({
+		'/portfolio': { graffiti: word('header.portfolio') },
+		'/work': { graffiti: word('header.work') },
+		'/work/modelling': { small: word('header.modelling'), graffiti: word('header.work') },
+		'/work/content-creation': {
+			small: word('header.content_creation'),
+			graffiti: word('header.work')
+		}
+	});
 
-	// Project detail pages show "MAMBA × brand" instead. The project comes from
-	// the page's own load (page.data), so the header doesn't fetch anything.
+	// Project detail pages (and the admin's preview of one) show "MAMBA ×
+	// brand" instead. The project comes from the page's own load (page.data),
+	// so the header doesn't fetch anything.
 	const isDetail = $derived(
-		page.route.id?.startsWith('/work/') && page.route.id.endsWith('/[slug]')
+		(page.route.id?.startsWith('/work/') && page.route.id.endsWith('/[slug]')) ||
+			page.route.id === '/admin/preview/[id]'
 	);
 	const brand = $derived.by(() => {
 		const project = isDetail ? page.data.project : null;
@@ -53,15 +63,20 @@
 	});
 
 	const lockup = $derived(lockups[page.route.id] ?? null);
-	// Only the Work pages have a back button (they go a few levels deep)
+	// The Work pages go a few levels deep, so they have a back button; not
+	// the choice page /work itself, which is a first stop from the menu
 	const isWork = $derived(page.route.id?.startsWith('/work') ?? false);
+	// The admin's preview of a project page has it too, like the real page
+	const isPreview = $derived(page.route.id === '/admin/preview/[id]');
+	const hasBack = $derived((isWork && page.route.id !== '/work') || isPreview);
 
 	// Logo in the middle: pages with a lockup, and every Work page (also its
 	// 404 page), so the logo never sits under the back button on the left
-	const isCentered = $derived(!!lockup || !!brand || isWork);
+	const isCentered = $derived(!!lockup || !!brand || hasBack);
 
-	// Pages where the header sits on top of a photo: /work and the detail pages
-	const isOverPhoto = $derived(page.route.id === '/work' || isDetail);
+	// Pages where the header sits on top of a photo and gets a shadow behind
+	// it: the detail pages (not /work, where the photos stay clean)
+	const isOverPhoto = $derived(isDetail);
 
 	// Back button: always one level up in the URL, e.g. a project
 	// (/work/modelling/x) → its overview (/work/modelling) → the choice page
@@ -72,7 +87,15 @@
 	// Kept when that page is the one the back button leads to, so going back
 	// from a project lands on the overview with the same filter on.
 	let fromSearch = $state('');
-	const backHref = $derived(parentPath + fromSearch);
+	// (In the preview the URL isn't the real one, so it goes to the project's
+	// overview: the Work page of its section.)
+	const backHref = $derived(
+		isPreview
+			? page.data.project?.category === 'content_creation'
+				? '/work/content-creation'
+				: '/work/modelling'
+			: parentPath + fromSearch
+	);
 
 	// Close the menu after moving to another page, so it isn't still open there.
 	// `from` is empty on the first page you open.
@@ -116,7 +139,7 @@
 <svelte:window onkeydown={onKeydown} onclick={onWindowClick} />
 
 <header class:home={isHome} class:centered={isCentered} class:over-photo={isOverPhoto}>
-	{#if isWork && !isOpen}
+	{#if hasBack && !isOpen}
 		<!-- Scribbled arrow pointing left, in the style of the menu icon -->
 		<a class="back" href={backHref} aria-label="Back">
 			<span class="back-icon" aria-hidden="true"></span>
@@ -264,14 +287,15 @@
 	/* Over a photo: a shadow from the top in the page's background colour,
 	   fading out downwards, so the logo, back and menu buttons stay readable.
 	   Behind the header's content (the header is its own stacking layer, so
-	   -1 still stays above the page). 170px: about twice the header height. */
+	   -1 still stays above the page). Kept subtle: shorter than the old
+	   170px and starting at 70% strength, just enough behind the logo. */
 	header.over-photo::before {
 		content: '';
 		position: absolute;
 		inset: 0 0 auto;
 		z-index: -1;
-		height: 170px;
-		background: linear-gradient(var(--color-bg), transparent);
+		height: 120px;
+		background: linear-gradient(color-mix(in srgb, var(--color-bg) 70%, transparent), transparent);
 		pointer-events: none;
 	}
 

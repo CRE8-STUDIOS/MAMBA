@@ -6,6 +6,8 @@
 
 <script>
 	import { onMount } from 'svelte';
+	import { page } from '$app/state';
+	import { t } from '#lib/texts.js';
 	import { reveal } from '#lib/reveal.js';
 	import { autoplay } from '#lib/video.js';
 
@@ -28,7 +30,7 @@
 </script>
 
 <section>
-	<h2 class="label">Introduction video</h2>
+	<h2 class="label">{t(page.data.texts, 'digitals.intro_video')}</h2>
 
 	<div class="player" use:reveal>
 		<div class="media">
@@ -49,7 +51,7 @@
 
 		{#if video && mounted}
 			<button class="label" type="button" onclick={toggleSound}>
-				{paused ? 'Play' : muted ? 'Sound on' : 'Sound off'}
+				{t(page.data.texts, paused ? 'video.play' : muted ? 'video.sound_on' : 'video.sound_off')}
 			</button>
 		{/if}
 	</div>
