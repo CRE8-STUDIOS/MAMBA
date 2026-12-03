@@ -7,6 +7,7 @@
 
 <script>
 	import { enhance } from '$app/forms';
+	import { keep } from '#lib/keep.js';
 	import MultiUpload from '#lib/components/admin/MultiUpload.svelte';
 	import Notice from '#lib/components/admin/Notice.svelte';
 	import PageTexts from '#lib/components/admin/PageTexts.svelte';
@@ -14,11 +15,6 @@
 
 	let { data, form } = $props();
 	const issue = $derived(data.issue);
-
-	const keep =
-		() =>
-		({ update }) =>
-			update({ reset: false });
 
 	// What a page is in the magazine, for the small line under it
 	const role = (i, count) => (i === 0 ? 'Cover' : i === count - 1 ? 'Back cover' : `Page ${i + 1}`);

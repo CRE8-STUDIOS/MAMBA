@@ -6,6 +6,7 @@
 
 <script>
 	import { enhance } from '$app/forms';
+	import { keep } from '#lib/keep.js';
 	import { isVideo } from '#lib/video.js';
 	import MediaField from '#lib/components/admin/MediaField.svelte';
 	import Notice from '#lib/components/admin/Notice.svelte';
@@ -92,15 +93,7 @@
 	</section>
 {/each}
 
-<form
-	method="POST"
-	action="?/covers"
-	enctype="multipart/form-data"
-	use:enhance={() =>
-		({ update }) =>
-			update({ reset: false })}
-	class="card"
->
+<form method="POST" action="?/covers" enctype="multipart/form-data" use:enhance={keep} class="card">
 	<h2>The two panels on the Work page</h2>
 	<p class="lead">The big panels visitors choose from. Each can be a photo or a video.</p>
 	<input type="hidden" name="id" value={data.profile.id} />

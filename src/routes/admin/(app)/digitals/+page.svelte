@@ -6,6 +6,7 @@
 
 <script>
 	import { enhance } from '$app/forms';
+	import { keep } from '#lib/keep.js';
 	import MediaField from '#lib/components/admin/MediaField.svelte';
 	import MultiUpload from '#lib/components/admin/MultiUpload.svelte';
 	import Notice from '#lib/components/admin/Notice.svelte';
@@ -13,12 +14,6 @@
 
 	let { data, form } = $props();
 	const p = $derived(data.profile);
-
-	// Keep what's typed after saving (forms are cleared by default)
-	const keep =
-		() =>
-		({ update }) =>
-			update({ reset: false });
 </script>
 
 <svelte:head>

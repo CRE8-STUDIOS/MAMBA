@@ -8,6 +8,7 @@
 
 <script>
 	import { enhance } from '$app/forms';
+	import { keep } from '#lib/keep.js';
 	import MediaField from '#lib/components/admin/MediaField.svelte';
 	import MultiUpload from '#lib/components/admin/MultiUpload.svelte';
 	import Notice from '#lib/components/admin/Notice.svelte';
@@ -33,12 +34,6 @@
 			: block.media_type === 'video'
 				? 'this video'
 				: 'this photo';
-
-	// Keep what's typed after saving (forms are cleared by default)
-	const keep =
-		() =>
-		({ update }) =>
-			update({ reset: false });
 </script>
 
 <svelte:head>
