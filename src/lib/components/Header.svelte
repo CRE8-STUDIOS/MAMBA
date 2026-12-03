@@ -207,7 +207,7 @@
 		</style>
 	</noscript>
 
-	<nav bind:this={menu} id="main-nav" class="menu" class:open={isOpen}>
+	<nav bind:this={menu} id="main-nav" class="menu" class:open={isOpen} aria-label="Main">
 		<!-- Paint drips under the words, drawn by paintMenu() in #lib/spray.js -->
 		<canvas bind:this={canvas} class="paint" aria-hidden="true"></canvas>
 
