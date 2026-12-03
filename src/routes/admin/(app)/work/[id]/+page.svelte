@@ -1,7 +1,8 @@
 <!--
   Admin → one project (/admin/work/[id]): the basics (title, brand, type,
-  colour, description, on the site), the cover / top / logo photos and the
-  gallery (photos and videos with a description each).
+  colour, on the site), the cover / top / logo and the blocks the page is
+  built from: photos, videos and texts, each half or full width, in any order.
+  The blocks are laid out like on the page, so you see what you get.
 -->
 
 <script>
@@ -14,7 +15,15 @@
 	let { data, form } = $props();
 	const p = $derived(data.project);
 	const section = $derived(p.category === 'modelling' ? 'modelling' : 'content-creation');
-	const images = $derived(p.project_images);
+	const blocks = $derived(p.project_images);
+
+	// How a block is named in the delete question
+	const what = (block) =>
+		block.media_type === 'text'
+			? 'this text'
+			: block.media_type === 'video'
+				? 'this video'
+				: 'this photo';
 
 	// Keep what's typed after saving (forms are cleared by default)
 	const keep =
@@ -65,13 +74,6 @@
 				<input name="theme_color" type="color" value={p.theme_color} />
 			</label>
 		</div>
-		<label>
-			Description
-			<textarea name="description" aria-describedby="description-hint"
-				>{p.description ?? ''}</textarea
-			>
-			<span id="description-hint" class="hint">An empty line starts a new paragraph.</span>
-		</label>
 		<label class="check">
 			<input type="checkbox" name="is_published" checked={p.is_published} />
 			Show on the site
@@ -89,15 +91,16 @@
 	</section>
 
 	<section class="card">
-		<h2>Photos</h2>
+		<h2>Cover, top and logo</h2>
 		<div class="grid wide">
 			<MediaField
 				label="Cover"
 				name="cover_image_url"
 				value={p.cover_image_url}
 				folder="projects/{p.id}"
+				accept="image/*,video/*"
 				shape="3 / 4"
-				hint="The card on the Work page."
+				hint="The card on the Work page. A photo, or a video for campaigns."
 			/>
 			<MediaField
 				label="Top of the page"
@@ -126,36 +129,63 @@
 </form>
 
 <section class="card">
-	<h2>Gallery</h2>
+	<h2>The page</h2>
 	<p class="lead">
-		The first one sits next to the description, the rest two per row. Videos play silently on a
-		loop.
+		Under the top photo, the page shows these blocks in this order. Each is half the width (two side
+		by side) or the full width. Use the arrows to change the order.
 	</p>
 
-	{#if images.length}
-		<ul class="gallery">
-			{#each images as item, i (item.id)}
-				<li>
-					{#if item.media_type === 'video'}
-						<video src={item.image_url} muted preload="metadata"></video>
+	{#if blocks.length}
+		<ul class="blocks">
+			{#each blocks as block, i (block.id)}
+				{@const isText = block.media_type === 'text'}
+				<li class:full={block.size === 'full'}>
+					{#if isText}
+						<span class="tag">Text</span>
+					{:else if block.media_type === 'video'}
+						<video src={block.image_url} muted preload="metadata"></video>
 					{:else}
-						<img src={item.image_url} alt="" />
+						<img src={block.image_url} alt="" />
 					{/if}
-					<form method="POST" action="?/alt" use:enhance={keep}>
-						<input type="hidden" name="id" value={item.id} />
-						<label>
-							<span class="visually-hidden">Description of item {i + 1}</span>
-							<input name="alt_text" value={item.alt_text} placeholder="Describe it" />
-						</label>
+
+					<form method="POST" action="?/block" use:enhance={keep}>
+						<input type="hidden" name="id" value={block.id} />
+						{#if isText}
+							<label>
+								<span class="visually-hidden">Text of block {i + 1}</span>
+								<textarea
+									name="body"
+									placeholder="Write here. An empty line starts a new paragraph."
+									>{block.body ?? ''}</textarea
+								>
+							</label>
+						{:else}
+							<label>
+								<span class="visually-hidden">Description of block {i + 1}</span>
+								<input name="alt_text" value={block.alt_text} placeholder="Describe it" />
+							</label>
+						{/if}
+						<fieldset class="size">
+							<legend class="visually-hidden">Width of block {i + 1}</legend>
+							<label>
+								<input type="radio" name="size" value="half" checked={block.size !== 'full'} />
+								Half
+							</label>
+							<label>
+								<input type="radio" name="size" value="full" checked={block.size === 'full'} />
+								Full width
+							</label>
+						</fieldset>
 						<button class="button quiet" type="submit">Save</button>
 					</form>
+
 					<div class="row">
 						<span class="hint">{i + 1}</span>
 						<RowActions
-							id={item.id}
+							id={block.id}
 							first={i === 0}
-							last={i === images.length - 1}
-							what="this {item.media_type === 'video' ? 'video' : 'photo'}"
+							last={i === blocks.length - 1}
+							what={what(block)}
 						/>
 					</div>
 				</li>
@@ -163,9 +193,14 @@
 		</ul>
 	{/if}
 
-	<form method="POST" action="?/add" enctype="multipart/form-data" use:enhance>
-		<MultiUpload label="Add photos or videos" folder="projects/{p.id}" accept="image/*,video/*" />
-	</form>
+	<div class="add">
+		<form method="POST" action="?/add" enctype="multipart/form-data" use:enhance>
+			<MultiUpload label="Add photos or videos" folder="projects/{p.id}" accept="image/*,video/*" />
+		</form>
+		<form method="POST" action="?/addText" use:enhance>
+			<button class="button quiet add-text" type="submit">+ Add text</button>
+		</form>
+	</div>
 </section>
 
 <style>
@@ -222,39 +257,89 @@
 		background: linear-gradient(transparent, var(--admin-bg) 40%);
 	}
 
-	.gallery {
+	/* The blocks two per row like on the page; a full one takes the row */
+	.blocks {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
-		gap: 1rem;
+		grid-template-columns: 1fr 1fr;
+		gap: 1.25rem;
 	}
 
-	.gallery li {
+	.blocks li {
 		display: grid;
-		gap: 0.5rem;
+		gap: 0.6rem;
 		align-content: start;
+		padding: 0.75rem;
+		border: 1px solid var(--admin-line);
+		border-radius: 14px;
 	}
 
-	.gallery img,
-	.gallery video {
+	.blocks li.full {
+		grid-column: 1 / -1;
+	}
+
+	.blocks img,
+	.blocks video {
 		width: 100%;
 		aspect-ratio: 3 / 4;
-		border-radius: 12px;
+		border-radius: 10px;
 		object-fit: cover;
 		background-color: var(--admin-text);
 	}
 
-	.gallery form {
+	.blocks .full :is(img, video) {
+		aspect-ratio: 16 / 9;
+	}
+
+	.tag {
+		width: fit-content;
+		padding: 0.2rem 0.7rem;
+		border-radius: 999px;
+		background-color: var(--admin-soft);
+		font-size: 0.85rem;
+		color: var(--admin-muted);
+	}
+
+	.blocks form {
+		display: grid;
+		gap: 0.6rem;
+	}
+
+	.blocks textarea {
+		min-height: 9rem;
+	}
+
+	.size {
+		padding: 0;
+		border: 0;
 		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem 1rem;
+	}
+
+	.size label {
+		display: flex;
+		align-items: center;
 		gap: 0.4rem;
 	}
 
-	.gallery label {
-		flex: 1;
-		min-width: 0;
+	.blocks .button {
+		width: fit-content;
 	}
 
-	.gallery .button {
-		padding-inline: 0.8rem;
+	.add {
+		display: grid;
+		gap: 0.75rem;
+	}
+
+	.add-text {
+		width: 100%;
+	}
+
+	/* Phones: one block per row, like the page */
+	@media (max-width: 600px) {
+		.blocks {
+			grid-template-columns: 1fr;
+		}
 	}
 
 	.row {

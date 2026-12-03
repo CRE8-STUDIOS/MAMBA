@@ -6,6 +6,7 @@
 
 <script>
 	import { enhance } from '$app/forms';
+	import { isVideo } from '#lib/video.js';
 	import MediaField from '#lib/components/admin/MediaField.svelte';
 	import Notice from '#lib/components/admin/Notice.svelte';
 	import PageTexts from '#lib/components/admin/PageTexts.svelte';
@@ -39,7 +40,9 @@
 				{#each section.projects as project, i (project.id)}
 					<li>
 						<a class="project" href="/admin/work/{project.id}">
-							{#if project.cover_image_url}
+							{#if isVideo(project.cover_image_url)}
+								<video src={project.cover_image_url} muted preload="metadata"></video>
+							{:else if project.cover_image_url}
 								<img src={project.cover_image_url} alt="" />
 							{:else}
 								<span class="no-photo" aria-hidden="true"></span>
@@ -166,6 +169,7 @@
 	}
 
 	.project img,
+	.project video,
 	.no-photo {
 		flex: none;
 		width: 3.25rem;

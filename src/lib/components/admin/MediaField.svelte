@@ -13,6 +13,7 @@
 <script>
 	import { onMount } from 'svelte';
 	import { uploadFile } from '#lib/adminUpload.js';
+	import { isVideo } from '#lib/video.js';
 
 	// accept: 'image/*', 'video/*' or both. hint: a line under the tile.
 	// shape: the tile's shape, e.g. '4 / 3', '3 / 4' or '16 / 9'
@@ -43,7 +44,7 @@
 		removing = false;
 	});
 
-	const video = $derived(/\.(mp4|webm|mov|m4v)(\?|$)/i.test(current));
+	const video = $derived(isVideo(current));
 	const what = $derived(
 		accept.startsWith('video') ? 'video' : accept.includes('video') ? 'photo or video' : 'photo'
 	);

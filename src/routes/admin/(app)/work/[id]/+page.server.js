@@ -1,4 +1,5 @@
-// Admin → one project (/admin/work/[id]): all its fields and its gallery.
+// Admin → one project (/admin/work/[id]): all its fields and the blocks its
+// page is built from (photos, videos and texts, half or full width).
 
 import { error, fail } from '@sveltejs/kit';
 import {
@@ -24,7 +25,7 @@ const TYPES = {
 export async function load({ locals, params }) {
 	const { data: project } = await locals.supabase
 		.from('projects')
-		.select('*, project_images(id, image_url, alt_text, media_type, sort_order)')
+		.select('*, project_images(id, image_url, alt_text, media_type, body, size, sort_order)')
 		.eq('id', params.id)
 		.order('sort_order', { referencedTable: 'project_images' })
 		.maybeSingle();
@@ -67,7 +68,6 @@ export const actions = {
 			form,
 			[
 				'brand_name',
-				'description',
 				{ column: 'brand_logo_url', file: folder },
 				{ column: 'cover_image_url', file: folder },
 				{ column: 'hero_url', file: folder },
@@ -84,7 +84,7 @@ export const actions = {
 		);
 	},
 
-	// New gallery photos/videos, added at the end
+	// New photos/videos, added at the end as half-width blocks
 	add: async ({ request, locals, params }) => {
 		await requireAdmin(locals);
 		const { files, errors } = await uploadedFiles(
@@ -107,20 +107,38 @@ export const actions = {
 					}))
 				)
 				.select('id'),
-			`${files.length} added to the gallery`
+			`${files.length} added to the page`
 		);
 		return errors.length && !('status' in result)
 			? fail(400, { error: errors.join(', ') })
 			: result;
 	},
 
-	alt: async ({ request, locals }) => {
+	// An empty text block at the end, to type in
+	addText: async ({ locals, params }) => {
 		await requireAdmin(locals);
-		const form = await request.formData();
+		const start = await nextOrder(locals, 'project_images', { project_id: params.id });
 		return done(
 			await locals.supabase
 				.from('project_images')
-				.update({ alt_text: text(form, 'alt_text') })
+				.insert({ project_id: params.id, media_type: 'text', body: '', sort_order: start })
+				.select('id'),
+			'Text block added at the bottom'
+		);
+	},
+
+	// One block: its width and its text (a text block) or description (a
+	// photo/video, for screen readers)
+	block: async ({ request, locals }) => {
+		await requireAdmin(locals);
+		const form = await request.formData();
+		const values = { size: form.get('size') === 'full' ? 'full' : 'half' };
+		if (form.has('body')) values.body = String(form.get('body')).trim();
+		else values.alt_text = text(form, 'alt_text');
+		return done(
+			await locals.supabase
+				.from('project_images')
+				.update(values)
 				.eq('id', form.get('id'))
 				.select('id')
 		);
@@ -143,6 +161,6 @@ export const actions = {
 			.select('image_url');
 		if (!data?.length) return fail(403, { error: 'Not deleted' });
 		await removeFiles(locals, [data[0].image_url]);
-		return { message: 'Removed from the gallery' };
+		return { message: 'Block removed' };
 	}
 };
