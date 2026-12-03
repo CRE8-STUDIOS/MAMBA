@@ -1,7 +1,8 @@
 <!--
-  The answer of the last save in the admin: "Saved ✓" or what went wrong.
-  `form` is the page's form prop (the action's result). role="status" and
-  role="alert" make screen readers read it out.
+  The answer of the last save in the admin, as a small message at the bottom
+  of the screen: "Saved ✓" (fades away by itself) or what went wrong (stays
+  until the next save). `form` is the page's form prop (the action's result).
+  role="status" and role="alert" make screen readers read it out.
 -->
 
 <script>
@@ -9,27 +10,65 @@
 </script>
 
 {#if form?.error}
-	<p class="notice error" role="alert">{form.error}</p>
+	<p class="toast error" role="alert">{form.error}</p>
 {:else if form?.message}
-	<p class="notice" role="status">{form.message}</p>
+	<!-- {#key}: a new save shows (and fades) the message again -->
+	{#key form}
+		<p class="toast" role="status">{form.message}</p>
+	{/key}
 {/if}
 
 <style>
-	/* Stays in view at the top while scrolling a long page */
-	.notice {
-		position: sticky;
-		top: var(--space-sm);
-		z-index: 5;
-		width: fit-content;
-		margin-bottom: var(--space-md);
-		padding: var(--space-xs) var(--space-sm);
-		border-radius: 4px;
-		background-color: var(--color-black);
+	.toast {
+		position: fixed;
+		left: 50%;
+		bottom: 1.5rem;
+		z-index: 20;
+		max-width: calc(100vw - 2rem);
+		padding: 0.7rem 1.2rem;
+		border-radius: 999px;
+		background-color: var(--admin-text);
 		color: var(--color-white);
+		box-shadow: 0 8px 24px rgb(0 0 0 / 0.2);
+		translate: -50% 0;
+		animation: toast 3.5s ease forwards;
 	}
 
-	.notice.error {
+	.toast.error {
+		border-radius: 14px;
 		background-color: var(--color-accent);
-		color: var(--color-white);
+		animation: appear 0.2s ease;
+	}
+
+	/* Slides up, stays a moment, fades away */
+	@keyframes toast {
+		0% {
+			opacity: 0;
+			translate: -50% 1rem;
+		}
+		8%,
+		80% {
+			opacity: 1;
+			translate: -50% 0;
+		}
+		100% {
+			opacity: 0;
+			visibility: hidden;
+		}
+	}
+
+	@keyframes appear {
+		from {
+			opacity: 0;
+			translate: -50% 1rem;
+		}
+	}
+
+	/* Reduced motion: no sliding, and the message just stays */
+	@media (prefers-reduced-motion: reduce) {
+		.toast,
+		.toast.error {
+			animation: none;
+		}
 	}
 </style>

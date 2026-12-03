@@ -1,7 +1,7 @@
 <!--
-  Admin → Work (/admin/work): the two photos of the /work page, and both
-  project lists. Each project: open to edit, publish/hide, move, delete; a
-  form under each list adds a new one.
+  Admin → Work (/admin/work): the two photos of the /work page, both project
+  lists (open to edit, on/off the site, move, delete, add a new one) and the
+  page's words.
 -->
 
 <script>
@@ -23,63 +23,45 @@
 	<title>Work · MAMBA admin</title>
 </svelte:head>
 
-<h1 class="font-display">Work</h1>
+<header>
+	<h1>Work</h1>
+	<p class="lead">Your projects, in the order they show on the site.</p>
+</header>
+
 <Notice {form} />
 
-<form
-	method="POST"
-	action="?/covers"
-	enctype="multipart/form-data"
-	use:enhance={() =>
-		({ update }) =>
-			update({ reset: false })}
-	class="covers"
->
-	<h2>Photos on the Work page</h2>
-	<input type="hidden" name="id" value={data.profile.id} />
-	<div class="grid">
-		<MediaField
-			label="Model panel"
-			name="work_modelling_cover_url"
-			value={data.profile.work_modelling_cover_url}
-			folder="work"
-		/>
-		<MediaField
-			label="Content creation panel"
-			name="work_content_cover_url"
-			value={data.profile.work_content_cover_url}
-			folder="work"
-		/>
-	</div>
-	<button class="button" type="submit">Save photos</button>
-</form>
-
 {#each sections as section (section.category)}
-	<section class="list">
+	<section class="card">
 		<h2>{section.title}</h2>
 
 		{#if section.projects.length}
-			<ul>
+			<ul class="projects">
 				{#each section.projects as project, i (project.id)}
 					<li>
-						{#if project.cover_image_url}
-							<img src={project.cover_image_url} alt="" />
-						{:else}
-							<span class="no-photo"></span>
-						{/if}
+						<a class="project" href="/admin/work/{project.id}">
+							{#if project.cover_image_url}
+								<img src={project.cover_image_url} alt="" />
+							{:else}
+								<span class="no-photo" aria-hidden="true"></span>
+							{/if}
+							<span>
+								<strong>{project.title}</strong>
+								<span class="hint">{project.type} · Edit →</span>
+							</span>
+						</a>
 
-						<a class="title" href="/admin/work/{project.id}">{project.title}</a>
-						<span class="type">{project.type}</span>
-
+						<!-- On/off the site, as a little switch -->
 						<form method="POST" action="?/publish" use:enhance>
 							<input type="hidden" name="id" value={project.id} />
 							<input type="hidden" name="publish" value={String(!project.is_published)} />
 							<button
-								class="status"
-								class:live={project.is_published}
-								title={project.is_published ? 'Click to hide' : 'Click to publish'}
+								class="switch"
+								role="switch"
+								aria-checked={project.is_published}
+								aria-label="On the site: {project.title}"
 							>
-								{project.is_published ? 'Live' : 'Hidden'}
+								<span class="knob" aria-hidden="true"></span>
+								<span class="hint">{project.is_published ? 'On the site' : 'Hidden'}</span>
 							</button>
 						</form>
 
@@ -93,116 +75,174 @@
 				{/each}
 			</ul>
 		{:else}
-			<p>No projects yet.</p>
+			<p class="hint">No projects yet. Add the first one below.</p>
 		{/if}
 
 		<form method="POST" action="?/create" use:enhance class="create">
 			<input type="hidden" name="category" value={section.category} />
 			<label>
-				New project
-				<input name="title" required placeholder="Title, e.g. PUMA X HORATI" />
+				<span class="visually-hidden">Title of the new {section.title.toLowerCase()} project</span>
+				<input name="title" required placeholder="New project title, e.g. PUMA X HORATI" />
 			</label>
-			<button class="button" type="submit">Add</button>
+			<button class="button" type="submit">+ Add project</button>
 		</form>
 	</section>
 {/each}
 
+<form
+	method="POST"
+	action="?/covers"
+	enctype="multipart/form-data"
+	use:enhance={() =>
+		({ update }) =>
+			update({ reset: false })}
+	class="card"
+>
+	<h2>Photos on the Work page</h2>
+	<p class="lead">The two big panels visitors choose from.</p>
+	<input type="hidden" name="id" value={data.profile.id} />
+	<div class="grid">
+		<MediaField
+			label="Model panel"
+			name="work_modelling_cover_url"
+			value={data.profile.work_modelling_cover_url}
+			folder="work"
+			shape="3 / 4"
+		/>
+		<MediaField
+			label="Content creation panel"
+			name="work_content_cover_url"
+			value={data.profile.work_content_cover_url}
+			folder="work"
+			shape="3 / 4"
+		/>
+	</div>
+	<button class="button" type="submit">Save photos</button>
+</form>
+
 <PageTexts page="work" saved={data.texts} />
 
 <style>
-	h1 {
-		margin-bottom: var(--space-md);
-		font-size: var(--text-lg);
-	}
-
-	h2 {
-		font-family: var(--font-body);
-		font-size: 1rem;
-		letter-spacing: var(--tracking-body);
-	}
-
-	.covers {
+	.projects {
 		display: grid;
-		gap: var(--space-md);
-		max-width: 60rem;
 	}
 
-	.grid {
+	.projects li {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
-		gap: var(--space-lg);
-	}
-
-	.list {
-		display: grid;
-		gap: var(--space-md);
-		max-width: 60rem;
-		margin-top: var(--space-2xl);
-	}
-
-	ul {
-		display: grid;
-		gap: var(--space-xs);
-	}
-
-	li {
-		display: grid;
-		grid-template-columns: 3rem 1fr auto auto auto;
+		grid-template-columns: 1fr auto auto;
 		align-items: center;
-		gap: var(--space-md);
-		padding: var(--space-xs) var(--space-sm);
-		border-radius: 4px;
-		background-color: var(--color-surface);
+		gap: 1rem;
+		padding-block: 0.75rem;
+		border-bottom: 1px solid var(--admin-line);
 	}
 
-	li img,
-	.no-photo {
-		width: 3rem;
-		aspect-ratio: 3 / 4;
-		object-fit: cover;
-		background-color: var(--color-grey-dark);
+	.projects li:first-child {
+		border-top: 1px solid var(--admin-line);
 	}
 
-	.title {
+	.project {
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+		min-width: 0;
+		border-radius: 10px;
+	}
+
+	.project > span {
+		display: grid;
+		min-width: 0;
+	}
+
+	.project strong {
+		overflow: hidden;
+		font-weight: 600;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.project:hover strong {
 		text-decoration: underline;
 		text-underline-offset: 0.2em;
 	}
 
-	.type {
-		font-size: 0.875rem;
-		text-transform: uppercase;
+	.project img,
+	.no-photo {
+		flex: none;
+		width: 3.25rem;
+		aspect-ratio: 3 / 4;
+		border-radius: 8px;
+		object-fit: cover;
+		background-color: var(--admin-soft);
 	}
 
-	.status {
-		padding: 0.3em 0.9em;
-		border: 1px solid var(--color-black);
+	/* The on/off switch */
+	.switch {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	.knob {
+		position: relative;
+		width: 2.4rem;
+		height: 1.4rem;
 		border-radius: 999px;
-		font-size: 0.8rem;
-		text-transform: uppercase;
+		background-color: var(--admin-line);
+		transition: background-color 0.2s;
 	}
 
-	.status.live {
-		background-color: var(--color-black);
-		color: var(--color-white);
+	.knob::after {
+		content: '';
+		position: absolute;
+		top: 0.2rem;
+		left: 0.2rem;
+		width: 1rem;
+		height: 1rem;
+		border-radius: 50%;
+		background-color: var(--color-white);
+		box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+		transition: translate 0.2s;
+	}
+
+	.switch[aria-checked='true'] .knob {
+		background-color: #2f9e5b;
+	}
+
+	.switch[aria-checked='true'] .knob::after {
+		translate: 1rem 0;
+	}
+
+	.switch .hint {
+		width: 5.5rem;
 	}
 
 	.create {
 		display: flex;
-		align-items: end;
-		gap: var(--space-sm);
-		max-width: 32rem;
+		flex-wrap: wrap;
+		gap: 0.75rem;
 	}
 
 	.create label {
-		flex: 1;
+		flex: 1 1 16rem;
+	}
+
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(12rem, 16rem));
+		gap: 1.5rem;
 	}
 
 	@media (max-width: 700px) {
-		li {
-			grid-template-columns: 3rem 1fr auto;
+		.projects li {
+			grid-template-columns: 1fr auto;
 		}
 
-		.type {
+		.projects li :global(.actions) {
+			grid-column: 1 / -1;
+			justify-content: end;
+		}
+
+		.switch .hint {
 			display: none;
 		}
 	}

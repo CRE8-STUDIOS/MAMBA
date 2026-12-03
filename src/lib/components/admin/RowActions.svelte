@@ -14,8 +14,10 @@
 <div class="actions">
 	<form method="POST" action="?/move" use:enhance>
 		<input type="hidden" name="id" value={id} />
-		<button class="icon" name="dir" value="up" disabled={first} aria-label="Move up">↑</button>
-		<button class="icon" name="dir" value="down" disabled={last} aria-label="Move down">↓</button>
+		<button name="dir" value="up" disabled={first} aria-label="Move up" title="Move up">↑</button>
+		<button name="dir" value="down" disabled={last} aria-label="Move down" title="Move down">
+			↓
+		</button>
 	</form>
 	<form
 		method="POST"
@@ -25,37 +27,58 @@
 		}}
 	>
 		<input type="hidden" name="id" value={id} />
-		<button class="icon delete" aria-label="Delete {what}">✕</button>
+		<button class="delete" aria-label="Delete {what}" title="Delete">
+			<svg viewBox="0 0 24 24" aria-hidden="true">
+				<path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13" />
+			</svg>
+		</button>
 	</form>
 </div>
 
 <style>
 	.actions {
 		display: flex;
-		gap: var(--space-xs);
+		gap: 0.25rem;
 	}
 
 	form {
 		display: flex;
-		gap: var(--space-xs);
+		gap: 0.25rem;
 	}
 
-	.icon {
+	button {
+		display: grid;
+		place-items: center;
 		width: 2.25rem;
 		height: 2.25rem;
-		border: 1px solid var(--color-black);
-		border-radius: 50%;
-		background-color: var(--color-white);
-		line-height: 1;
+		border-radius: 10px;
+		color: var(--admin-muted);
+		transition:
+			background-color 0.15s,
+			color 0.15s;
 	}
 
-	.icon:disabled {
-		opacity: 0.3;
+	button:hover:not(:disabled) {
+		background-color: var(--admin-soft);
+		color: var(--admin-text);
+	}
+
+	button:disabled {
+		opacity: 0.25;
 		cursor: default;
 	}
 
-	.delete {
+	.delete:hover {
 		color: var(--color-accent);
-		border-color: var(--color-accent);
+	}
+
+	svg {
+		width: 1.1rem;
+		height: 1.1rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.8;
+		stroke-linecap: round;
+		stroke-linejoin: round;
 	}
 </style>

@@ -28,14 +28,14 @@
 <form
 	method="POST"
 	action="?/texts"
-	class="texts"
+	class="card"
 	use:enhance={() =>
 		({ update }) =>
 			update({ reset: false })}
 >
 	<h2>Words on this page</h2>
-	<p class="hint">
-		The grey word is what the site shows now. Type to change it; empty = back to it.
+	<p class="lead">
+		The grey word is what the site shows now. Type to change it, or leave it empty to keep it.
 	</p>
 
 	{#each groups as [group, texts] (group)}
@@ -56,42 +56,26 @@
 </form>
 
 <style>
-	.texts {
-		display: grid;
-		gap: var(--space-md);
-		max-width: 60rem;
-		margin-top: var(--space-2xl);
-	}
-
-	h2 {
-		font-family: var(--font-body);
-		font-size: 1rem;
-		letter-spacing: var(--tracking-body);
-	}
-
-	.hint {
-		margin-top: calc(var(--space-sm) * -1);
-		font-size: 0.875rem;
-	}
-
 	fieldset {
 		display: grid;
-		gap: var(--space-sm);
-		padding: var(--space-md);
-		border: 1px solid var(--color-grey-dark);
-		border-radius: 4px;
+		gap: 0.75rem;
+		padding: 0;
+		border: 0;
 	}
 
+	/* Small grey heading above each group of words */
 	legend {
-		padding-inline: var(--space-xs);
-		font-size: 0.875rem;
+		margin-bottom: 0.75rem;
+		font-size: 0.8rem;
+		font-weight: 600;
 		text-transform: uppercase;
-		letter-spacing: var(--tracking-body);
+		letter-spacing: 0.06em;
+		color: var(--admin-muted);
 	}
 
 	.grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-		gap: var(--space-md);
+		grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+		gap: 1rem;
 	}
 </style>

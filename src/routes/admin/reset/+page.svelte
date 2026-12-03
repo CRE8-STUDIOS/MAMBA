@@ -17,7 +17,7 @@
 </svelte:head>
 
 <AdminShell>
-	<section class="narrow">
+	<section class="narrow card">
 		<h1 class="font-display">New password</h1>
 
 		{#if data.ready}
@@ -69,8 +69,8 @@
 	.narrow {
 		display: grid;
 		gap: var(--space-md);
-		width: min(100%, 24rem);
-		margin: 15svh auto 0;
+		width: min(calc(100% - 2rem), 26rem);
+		margin: 15svh auto 2rem;
 	}
 
 	h1 {

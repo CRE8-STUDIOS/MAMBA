@@ -1,7 +1,7 @@
 <!--
-  Admin → one project (/admin/work/[id]): title, link name, type, brand,
-  cover, hero, description, page colour and published, then the gallery
-  (photos and videos with a description each).
+  Admin → one project (/admin/work/[id]): the basics (title, brand, type,
+  colour, description, on the site), the cover / top / logo photos and the
+  gallery (photos and videos with a description each).
 -->
 
 <script>
@@ -27,116 +27,141 @@
 	<title>{p.title} · MAMBA admin</title>
 </svelte:head>
 
-<p class="back"><a href="/admin/work">← All work</a></p>
-<h1 class="font-display">{p.title}</h1>
-<p class="live">
-	{#if p.is_published}
-		Live at <a href="/work/{section}/{p.slug}" target="_blank" rel="noopener">
-			/work/{section}/{p.slug} ↗
-		</a>
-	{:else}
-		Hidden: not on the site yet.
-	{/if}
-</p>
+<header>
+	<a class="back hint" href="/admin/work">← All work</a>
+	<h1>{p.title}</h1>
+	<p class="lead">
+		{#if p.is_published}
+			On the site:
+			<a class="link" href="/work/{section}/{p.slug}" target="_blank" rel="noopener">
+				open the page ↗
+			</a>
+		{:else}
+			Hidden: not on the site yet. Tick “Show on the site” below when it's ready.
+		{/if}
+	</p>
+</header>
+
 <Notice {form} />
 
-<form method="POST" action="?/save" enctype="multipart/form-data" use:enhance={keep} class="editor">
-	<div class="grid">
-		<label>Title <input name="title" value={p.title} required /></label>
+<form method="POST" action="?/save" enctype="multipart/form-data" use:enhance={keep} class="stack">
+	<section class="card">
+		<h2>The basics</h2>
+		<div class="grid">
+			<label>Title <input name="title" value={p.title} required /></label>
+			<label>Brand <input name="brand_name" value={p.brand_name ?? ''} placeholder="PUMA" /></label>
+			<label>
+				Type
+				<select name="type">
+					{#each data.types as type (type)}
+						<option value={type} selected={type === p.type}>
+							{type[0].toUpperCase() + type.slice(1)}
+						</option>
+					{/each}
+				</select>
+			</label>
+			<label class="colour">
+				Page colour
+				<input name="theme_color" type="color" value={p.theme_color} />
+			</label>
+		</div>
 		<label>
-			Link name
-			<input name="slug" value={p.slug} pattern="[a-z0-9-]+" aria-describedby="slug-hint" />
+			Description
+			<textarea name="description" aria-describedby="description-hint"
+				>{p.description ?? ''}</textarea
+			>
+			<span id="description-hint" class="hint">An empty line starts a new paragraph.</span>
 		</label>
-		<label>
-			Type
-			<select name="type">
-				{#each data.types as type (type)}
-					<option value={type} selected={type === p.type}>{type}</option>
-				{/each}
-			</select>
+		<label class="check">
+			<input type="checkbox" name="is_published" checked={p.is_published} />
+			Show on the site
 		</label>
-		<label>Brand <input name="brand_name" value={p.brand_name ?? ''} placeholder="PUMA" /></label>
-		<label>
-			Page colour
-			<input name="theme_color" type="color" value={p.theme_color} />
-		</label>
+		<details>
+			<summary class="hint">Web address</summary>
+			<label>
+				The end of the page's address
+				<input name="slug" value={p.slug} pattern="[a-z0-9-]+" aria-describedby="slug-hint" />
+				<span id="slug-hint" class="hint">
+					Small letters, numbers and dashes. Leave empty to make it from the title.
+				</span>
+			</label>
+		</details>
+	</section>
+
+	<section class="card">
+		<h2>Photos</h2>
+		<div class="grid wide">
+			<MediaField
+				label="Cover"
+				name="cover_image_url"
+				value={p.cover_image_url}
+				folder="projects/{p.id}"
+				shape="3 / 4"
+				hint="The card on the Work page."
+			/>
+			<MediaField
+				label="Top of the page"
+				name="hero_url"
+				value={p.hero_url}
+				folder="projects/{p.id}"
+				accept="image/*,video/*"
+				shape="16 / 9"
+				hint="Landscape photo or video. Empty = the cover."
+			/>
+			<MediaField
+				label="Brand logo"
+				name="brand_logo_url"
+				value={p.brand_logo_url}
+				folder="projects/{p.id}"
+				shape="16 / 9"
+				hint="Next to MAMBA at the top. Empty = the brand name."
+			/>
+		</div>
+	</section>
+
+	<!-- Stays at the bottom of the screen while you scroll through the form -->
+	<div class="save">
+		<button class="button" type="submit">Save project</button>
 	</div>
-	<p id="slug-hint" class="hint">
-		The end of the web address. Small letters, numbers and dashes; empty = made from the title.
-	</p>
-
-	<label>
-		Description
-		<textarea name="description" aria-describedby="description-hint">{p.description ?? ''}</textarea
-		>
-	</label>
-	<p id="description-hint" class="hint">An empty line starts a new paragraph.</p>
-
-	<div class="grid wide">
-		<MediaField
-			label="Cover (grid card)"
-			name="cover_image_url"
-			value={p.cover_image_url}
-			folder="projects/{p.id}"
-			hint="Portrait, shown 3:4 on the Work page."
-		/>
-		<MediaField
-			label="Top of the page"
-			name="hero_url"
-			value={p.hero_url}
-			folder="projects/{p.id}"
-			accept="image/*,video/*"
-			hint="Landscape photo or video. Empty = the cover."
-		/>
-		<MediaField
-			label="Brand logo"
-			name="brand_logo_url"
-			value={p.brand_logo_url}
-			folder="projects/{p.id}"
-			hint="Shown next to MAMBA. Empty = the brand name."
-		/>
-	</div>
-
-	<label class="check">
-		<input type="checkbox" name="is_published" checked={p.is_published} />
-		Show on the site
-	</label>
-
-	<button class="button" type="submit">Save</button>
 </form>
 
-<section class="gallery">
+<section class="card">
 	<h2>Gallery</h2>
-	<p class="hint">
+	<p class="lead">
 		The first one sits next to the description, the rest two per row. Videos play silently on a
 		loop.
 	</p>
 
-	<ul>
-		{#each images as item, i (item.id)}
-			<li>
-				{#if item.media_type === 'video'}
-					<video src={item.image_url} muted preload="metadata"></video>
-				{:else}
-					<img src={item.image_url} alt="" />
-				{/if}
-				<form method="POST" action="?/alt" use:enhance={keep}>
-					<input type="hidden" name="id" value={item.id} />
-					<label>
-						Description
-						<input name="alt_text" value={item.alt_text} placeholder="What's in it" />
-					</label>
-					<button class="button quiet" type="submit">Save</button>
-				</form>
-				<RowActions
-					id={item.id}
-					first={i === 0}
-					last={i === images.length - 1}
-					what="this {item.media_type === 'video' ? 'video' : 'photo'}"
-				/>
-			</li>
-		{/each}
-	</ul>
+	{#if images.length}
+		<ul class="gallery">
+			{#each images as item, i (item.id)}
+				<li>
+					{#if item.media_type === 'video'}
+						<video src={item.image_url} muted preload="metadata"></video>
+					{:else}
+						<img src={item.image_url} alt="" />
+					{/if}
+					<form method="POST" action="?/alt" use:enhance={keep}>
+						<input type="hidden" name="id" value={item.id} />
+						<label>
+							<span class="visually-hidden">Description of item {i + 1}</span>
+							<input name="alt_text" value={item.alt_text} placeholder="Describe it" />
+						</label>
+						<button class="button quiet" type="submit">Save</button>
+					</form>
+					<div class="row">
+						<span class="hint">{i + 1}</span>
+						<RowActions
+							id={item.id}
+							first={i === 0}
+							last={i === images.length - 1}
+							what="this {item.media_type === 'video' ? 'video' : 'photo'}"
+						/>
+					</div>
+				</li>
+			{/each}
+		</ul>
+	{/if}
 
 	<form method="POST" action="?/add" enctype="multipart/form-data" use:enhance>
 		<MultiUpload label="Add photos or videos" folder="projects/{p.id}" accept="image/*,video/*" />
@@ -145,115 +170,96 @@
 
 <style>
 	.back {
-		margin-bottom: var(--space-sm);
-		font-size: 0.875rem;
+		display: inline-block;
+		margin-bottom: 0.5rem;
 	}
 
-	h1 {
-		font-size: var(--text-lg);
-	}
-
-	.live {
-		margin-bottom: var(--space-md);
-	}
-
-	.back a,
-	.live a {
-		text-decoration: underline;
-		text-underline-offset: 0.2em;
-	}
-
-	h2 {
-		font-family: var(--font-body);
-		font-size: 1rem;
-		letter-spacing: var(--tracking-body);
-	}
-
-	.editor {
+	.stack {
 		display: grid;
-		gap: var(--space-sm);
-		max-width: 60rem;
+		gap: 1.5rem;
 	}
 
 	.grid {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
-		gap: var(--space-md);
+		gap: 1rem;
 	}
 
 	.grid.wide {
-		grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
-		margin-top: var(--space-md);
+		grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+		gap: 1.5rem;
 	}
 
-	input[type='color'] {
-		height: 2.6rem;
-		padding: 0.2rem;
+	.colour input {
+		width: 100%;
+		height: 2.9rem;
+		padding: 0.25rem;
+		border: 1px solid var(--admin-line);
+		border-radius: 10px;
+		background-color: var(--color-white);
+		cursor: pointer;
 	}
 
 	.check {
 		display: flex;
 		align-items: center;
-		gap: var(--space-xs);
-		margin-block: var(--space-sm);
+		gap: 0.6rem;
 	}
 
-	.hint {
-		font-size: 0.875rem;
+	summary {
+		cursor: pointer;
+		width: fit-content;
+	}
+
+	details[open] summary {
+		margin-bottom: 0.75rem;
+	}
+
+	.save {
+		position: sticky;
+		bottom: 0;
+		padding-block: 0.75rem;
+		background: linear-gradient(transparent, var(--admin-bg) 40%);
 	}
 
 	.gallery {
 		display: grid;
-		gap: var(--space-md);
-		max-width: 60rem;
-		margin-top: var(--space-2xl);
-	}
-
-	.gallery ul {
-		display: grid;
-		gap: var(--space-sm);
+		grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+		gap: 1rem;
 	}
 
 	.gallery li {
 		display: grid;
-		grid-template-columns: 6rem 1fr auto;
-		align-items: center;
-		gap: var(--space-md);
-		padding: var(--space-sm);
-		border-radius: 4px;
-		background-color: var(--color-surface);
+		gap: 0.5rem;
+		align-content: start;
 	}
 
-	.gallery li img,
-	.gallery li video {
-		width: 6rem;
+	.gallery img,
+	.gallery video {
+		width: 100%;
 		aspect-ratio: 3 / 4;
+		border-radius: 12px;
 		object-fit: cover;
-		background-color: var(--color-black);
+		background-color: var(--admin-text);
 	}
 
-	.gallery li form {
+	.gallery form {
 		display: flex;
-		align-items: end;
-		gap: var(--space-sm);
+		gap: 0.4rem;
 	}
 
-	.gallery li label {
+	.gallery label {
 		flex: 1;
+		min-width: 0;
 	}
 
-	@media (max-width: 700px) {
-		.gallery li {
-			grid-template-columns: 5rem 1fr;
-		}
+	.gallery .button {
+		padding-inline: 0.8rem;
+	}
 
-		.gallery li img,
-		.gallery li video {
-			width: 5rem;
-		}
-
-		.gallery li form {
-			flex-wrap: wrap;
-		}
+	.row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
 	}
 </style>

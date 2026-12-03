@@ -1,7 +1,7 @@
 <!--
   Admin → Digitals (/admin/digitals): the details on the Digitals page
-  (name, measurements, sizes, bio, portrait, intro video, social links) and
-  the digitals photos, of which the page shows the first four.
+  (name, bio, measurements, sizes, portrait, intro video, social links), the
+  digitals photos (the page shows the first four) and the page's words.
 -->
 
 <script>
@@ -26,7 +26,11 @@
 	<title>Digitals · MAMBA admin</title>
 </svelte:head>
 
-<h1 class="font-display">Digitals</h1>
+<header>
+	<h1>Digitals</h1>
+	<p class="lead">Everything a casting director looks for: details, sizes and natural photos.</p>
+</header>
+
 <Notice {form} />
 
 <form
@@ -34,105 +38,157 @@
 	action="?/profile"
 	enctype="multipart/form-data"
 	use:enhance={keep}
-	class="editor"
+	class="stack"
 >
 	<input type="hidden" name="id" value={p.id} />
 
-	<h2>About</h2>
-	<div class="grid">
-		<label>Name <input name="name" value={p.name ?? ''} required /></label>
-		<label>Hair <input name="hair" value={p.hair ?? ''} /></label>
-		<label>Eyes <input name="eyes" value={p.eyes ?? ''} /></label>
-	</div>
-	<label>
-		Bio
-		<textarea name="bio" aria-describedby="bio-hint">{p.bio ?? ''}</textarea>
-	</label>
-	<p id="bio-hint" class="hint">An empty line starts a new paragraph.</p>
-
-	<h2>Measurements (cm)</h2>
-	<div class="grid">
+	<section class="card">
+		<h2>About you</h2>
+		<div class="grid">
+			<label>Name <input name="name" value={p.name ?? ''} required /></label>
+			<label>Hair <input name="hair" value={p.hair ?? ''} placeholder="Brown" /></label>
+			<label>Eyes <input name="eyes" value={p.eyes ?? ''} placeholder="Brown" /></label>
+		</div>
 		<label>
-			Height <input name="height_cm" type="number" min="50" max="250" value={p.height_cm ?? ''} />
+			Bio
+			<textarea name="bio" aria-describedby="bio-hint">{p.bio ?? ''}</textarea>
+			<span id="bio-hint" class="hint">An empty line starts a new paragraph.</span>
 		</label>
-		<label>
-			Bust <input name="bust_cm" type="number" min="30" max="200" value={p.bust_cm ?? ''} />
-		</label>
-		<label>
-			Waist <input name="waist_cm" type="number" min="30" max="200" value={p.waist_cm ?? ''} />
-		</label>
-		<label>
-			Hips <input name="hips_cm" type="number" min="30" max="200" value={p.hips_cm ?? ''} />
-		</label>
-	</div>
+	</section>
 
-	<h2>Sizes</h2>
-	<div class="grid">
-		<label>Top <input name="top_size" value={p.top_size ?? ''} placeholder="S / 36" /></label>
-		<label>Bottom <input name="bottom_size" value={p.bottom_size ?? ''} /></label>
-		<label>Shoes <input name="shoe_size" value={p.shoe_size ?? ''} placeholder="40 EU" /></label>
-	</div>
+	<section class="card">
+		<h2>Measurements and sizes</h2>
+		<p class="lead">Leave a field empty to hide it on the page.</p>
+		<div class="grid small">
+			<label>
+				Height (cm) <input
+					name="height_cm"
+					type="number"
+					inputmode="numeric"
+					min="50"
+					max="250"
+					value={p.height_cm ?? ''}
+				/>
+			</label>
+			<label>
+				Bust (cm) <input
+					name="bust_cm"
+					type="number"
+					inputmode="numeric"
+					min="30"
+					max="200"
+					value={p.bust_cm ?? ''}
+				/>
+			</label>
+			<label>
+				Waist (cm) <input
+					name="waist_cm"
+					type="number"
+					inputmode="numeric"
+					min="30"
+					max="200"
+					value={p.waist_cm ?? ''}
+				/>
+			</label>
+			<label>
+				Hips (cm) <input
+					name="hips_cm"
+					type="number"
+					inputmode="numeric"
+					min="30"
+					max="200"
+					value={p.hips_cm ?? ''}
+				/>
+			</label>
+			<label>Top <input name="top_size" value={p.top_size ?? ''} placeholder="S / 36" /></label>
+			<label>
+				Bottom <input name="bottom_size" value={p.bottom_size ?? ''} placeholder="S / 36" />
+			</label>
+			<label>Shoes <input name="shoe_size" value={p.shoe_size ?? ''} placeholder="40 EU" /></label>
+		</div>
+	</section>
 
-	<h2>Photo and video</h2>
-	<div class="grid wide">
-		<MediaField label="Portrait" name="headshot_url" value={p.headshot_url} folder="digitals" />
-		<MediaField
-			label="Introduction video"
-			name="intro_video_url"
-			value={p.intro_video_url}
-			folder="digitals"
-			accept="video/*"
-		/>
-	</div>
-
-	<h2>Social links</h2>
-	<div class="grid">
-		<label>
-			Instagram <input
-				name="instagram_url"
-				type="url"
-				value={p.instagram_url ?? ''}
-				placeholder="https://www.instagram.com/…"
+	<section class="card">
+		<h2>Portrait and video</h2>
+		<div class="grid wide">
+			<MediaField
+				label="Portrait"
+				name="headshot_url"
+				value={p.headshot_url}
+				folder="digitals"
+				shape="3 / 4"
 			/>
-		</label>
-		<label>
-			TikTok <input
-				name="tiktok_url"
-				type="url"
-				value={p.tiktok_url ?? ''}
-				placeholder="https://www.tiktok.com/@…"
+			<MediaField
+				label="Introduction video"
+				name="intro_video_url"
+				value={p.intro_video_url}
+				folder="digitals"
+				accept="video/*"
+				shape="16 / 9"
+				hint="Shown at the bottom of the page."
 			/>
-		</label>
-	</div>
+		</div>
+	</section>
 
-	<button class="button" type="submit">Save</button>
+	<section class="card">
+		<h2>Social links</h2>
+		<p class="lead">Paste the full link. Empty = not shown.</p>
+		<div class="grid wide">
+			<label>
+				Instagram <input
+					name="instagram_url"
+					type="url"
+					value={p.instagram_url ?? ''}
+					placeholder="https://www.instagram.com/…"
+				/>
+			</label>
+			<label>
+				TikTok <input
+					name="tiktok_url"
+					type="url"
+					value={p.tiktok_url ?? ''}
+					placeholder="https://www.tiktok.com/@…"
+				/>
+			</label>
+		</div>
+	</section>
+
+	<!-- Stays at the bottom of the screen while you scroll through the form -->
+	<div class="save">
+		<button class="button" type="submit">Save details</button>
+	</div>
 </form>
 
-<section class="photos">
+<section class="card">
 	<h2>Digitals photos</h2>
-	<p class="hint">The page shows the first four. Change the order with the arrows.</p>
+	<p class="lead">The page shows the first four. Use the arrows to change the order.</p>
 
-	<ul>
-		{#each data.photos as photo, i (photo.id)}
-			<li>
-				<img src={photo.image_url} alt="" />
-				<form method="POST" action="?/alt" use:enhance={keep}>
-					<input type="hidden" name="id" value={photo.id} />
-					<label>
-						Description
-						<input name="alt_text" value={photo.alt_text} placeholder="What's in the photo" />
-					</label>
-					<button class="button quiet" type="submit">Save</button>
-				</form>
-				<RowActions
-					id={photo.id}
-					first={i === 0}
-					last={i === data.photos.length - 1}
-					what="this photo"
-				/>
-			</li>
-		{/each}
-	</ul>
+	{#if data.photos.length}
+		<ul class="photos">
+			{#each data.photos as photo, i (photo.id)}
+				<li>
+					<img src={photo.image_url} alt="" />
+					<form method="POST" action="?/alt" use:enhance={keep}>
+						<input type="hidden" name="id" value={photo.id} />
+						<label>
+							<span class="visually-hidden">Description of photo {i + 1}</span>
+							<input name="alt_text" value={photo.alt_text} placeholder="Describe the photo" />
+						</label>
+						<button class="button quiet" type="submit">Save</button>
+					</form>
+					<div class="row">
+						<span class="hint">{i < 4 ? `On the page (${i + 1})` : 'Not shown'}</span>
+						<RowActions
+							id={photo.id}
+							first={i === 0}
+							last={i === data.photos.length - 1}
+							what="this photo"
+						/>
+					</div>
+				</li>
+			{/each}
+		</ul>
+	{/if}
 
 	<form method="POST" action="?/add" enctype="multipart/form-data" use:enhance>
 		<MultiUpload label="Add photos" folder="digitals" />
@@ -142,87 +198,70 @@
 <PageTexts page="digitals" saved={data.texts} />
 
 <style>
-	h1 {
-		margin-bottom: var(--space-md);
-		font-size: var(--text-lg);
-	}
-
-	h2 {
-		margin-top: var(--space-md);
-		font-family: var(--font-body);
-		font-size: 1rem;
-		letter-spacing: var(--tracking-body);
-	}
-
-	.editor {
+	.stack {
 		display: grid;
-		gap: var(--space-sm);
-		max-width: 60rem;
+		gap: 1.5rem;
 	}
 
 	.grid {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
-		gap: var(--space-md);
+		gap: 1rem;
+	}
+
+	.grid.small {
+		grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
 	}
 
 	.grid.wide {
-		grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+		gap: 1.5rem;
 	}
 
-	.hint {
-		font-size: 0.875rem;
+	.save {
+		position: sticky;
+		bottom: 0;
+		padding-block: 0.75rem;
+		background: linear-gradient(transparent, var(--admin-bg) 40%);
 	}
 
+	/* The photos as tiles: photo, description, arrows */
 	.photos {
 		display: grid;
-		gap: var(--space-md);
-		max-width: 60rem;
-		margin-top: var(--space-2xl);
-	}
-
-	.photos ul {
-		display: grid;
-		gap: var(--space-sm);
+		grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+		gap: 1rem;
 	}
 
 	.photos li {
 		display: grid;
-		grid-template-columns: 6rem 1fr auto;
-		align-items: center;
-		gap: var(--space-md);
-		padding: var(--space-sm);
-		border-radius: 4px;
-		background-color: var(--color-surface);
+		gap: 0.5rem;
+		align-content: start;
 	}
 
-	.photos li img {
-		width: 6rem;
+	.photos img {
+		width: 100%;
 		aspect-ratio: 3 / 4;
+		border-radius: 12px;
 		object-fit: cover;
 	}
 
-	.photos li form {
+	.photos form {
 		display: flex;
-		align-items: end;
-		gap: var(--space-sm);
+		gap: 0.4rem;
 	}
 
-	.photos li label {
+	.photos label {
 		flex: 1;
+		min-width: 0;
 	}
 
-	@media (max-width: 700px) {
-		.photos li {
-			grid-template-columns: 5rem 1fr;
-		}
+	.photos .button {
+		padding-inline: 0.8rem;
+	}
 
-		.photos li img {
-			width: 5rem;
-		}
-
-		.photos li form {
-			flex-wrap: wrap;
-		}
+	.row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
 	}
 </style>
