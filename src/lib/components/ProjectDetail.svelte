@@ -36,9 +36,12 @@
 	const intro = $derived(blocks.find((block) => block.paragraphs)?.paragraphs[0] ?? '');
 
 	// Page title and a short description for search results and link previews
-	const pageTitle = $derived(
-		[project.title, project.brand_name].filter(Boolean).join(' × ') + ' · MAMBA'
-	);
+	// "Title × Brand", without the brand when the title already says it
+	const pageTitle = $derived.by(() => {
+		const brand = project.brand_name;
+		const named = brand && !project.title.toLowerCase().includes(brand.toLowerCase());
+		return (named ? `${project.title} × ${brand}` : project.title) + ' · MAMBA';
+	});
 	const metaDescription = $derived(intro.length > 155 ? intro.slice(0, 152) + '…' : intro);
 </script>
 
@@ -63,7 +66,7 @@
 	{:else}
 		<div class="frame" class:full={item.full} use:reveal={delay}>
 			{#if item.video}
-				<LoopVideo src={item.video} label={item.alt} sound={item.sound} />
+				<LoopVideo src={item.video} label={item.alt || project.title} sound={item.sound} />
 			{:else if item.src}
 				<img
 					src={item.src}
