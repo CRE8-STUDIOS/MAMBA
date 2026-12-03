@@ -201,7 +201,9 @@ export function projectDetail(project) {
 	// A video gets the cover as poster when the cover is a photo.
 	const top = project.hero_url || project.cover_image_url;
 	const poster = isVideo(project.cover_image_url) ? null : resized(project.cover_image_url, 1600);
-	const hero = isVideo(top) ? { video: top, poster } : photo(top, [800, 1280, 1920, 2560]);
+	const hero = isVideo(top)
+		? { video: top, poster, sound: project.hero_sound }
+		: photo(top, [800, 1280, 1920, 2560]);
 
 	// Full-width photos fill the screen, half-width ones half of it
 	const blocks = project.project_images
@@ -214,8 +216,9 @@ export function projectDetail(project) {
 					.filter(Boolean);
 				return paragraphs.length ? { ...base, paragraphs } : null;
 			}
-			if (item.media_type === 'video')
-				return { ...base, video: item.image_url, alt: item.alt_text };
+			if (item.media_type === 'video') {
+				return { ...base, video: item.image_url, alt: item.alt_text, sound: item.has_sound };
+			}
 			const widths = base.full ? [800, 1280, 1920, 2560] : [600, 1000, 1400, 2000];
 			return { ...base, alt: item.alt_text, ...photo(item.image_url, widths) };
 		})

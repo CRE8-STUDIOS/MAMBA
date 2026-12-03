@@ -11,7 +11,7 @@
 <script>
 	import { isHex, isDark } from '#lib/color.js';
 	import { reveal, imageFade } from '#lib/reveal.js';
-	import { autoplay } from '#lib/video.js';
+	import LoopVideo from '#lib/components/LoopVideo.svelte';
 
 	// project: the database row (title, colours).
 	// hero and blocks: prepared in loadProjectDetail() (photos with src +
@@ -51,9 +51,9 @@
 
 <!-- One block: a text, a photo or a video. Photos come in several sizes:
      the browser picks by `sizes` (half the screen, or all of it on phones and
-     for full-width ones). Videos play muted on a loop like a moving photo,
-     only while on screen (see #lib/video.js); `playsinline` keeps iPhones
-     from opening them full screen. Every block fades up into place as you
+     for full-width ones). Videos play silently on a loop like a moving photo,
+     only while on screen, with a sound button when set in the admin (see
+     LoopVideo). Every block fades up into place as you
      scroll to it. -->
 {#snippet block(item, delay)}
 	{#if item.paragraphs}
@@ -63,16 +63,7 @@
 	{:else}
 		<div class="frame" class:full={item.full} use:reveal={delay}>
 			{#if item.video}
-				<video
-					src={item.video}
-					aria-label={item.alt || undefined}
-					controls
-					muted
-					loop
-					playsinline
-					preload="none"
-					use:autoplay
-				></video>
+				<LoopVideo src={item.video} label={item.alt} sound={item.sound} />
 			{:else if item.src}
 				<img
 					src={item.src}
@@ -97,17 +88,7 @@
 	{#if hero?.video || hero?.src}
 		<div class="hero">
 			{#if hero.video}
-				<video
-					src={hero.video}
-					poster={hero.poster}
-					aria-label={project.title}
-					controls
-					muted
-					loop
-					playsinline
-					preload="none"
-					use:autoplay
-				></video>
+				<LoopVideo src={hero.video} poster={hero.poster} label={project.title} sound={hero.sound} />
 			{:else}
 				<img
 					src={hero.src}
@@ -154,9 +135,7 @@
 	}
 
 	.hero img,
-	.hero video,
-	.frame img,
-	.frame video {
+	.frame img {
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
