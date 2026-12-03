@@ -4,7 +4,7 @@
   CONTENT CREATION on the right, each one a link to its own section. The
   background photos come from the profile (loaded once in +layout.server.js);
   without a photo a panel is plain light grey. With a mouse the photos sit
-  under a shadow; hovering one clears it and shows its word in black.
+  under a shadow; hovering one clears it and shows its word in red.
 -->
 
 <script>
@@ -110,8 +110,9 @@
 		transition: opacity var(--duration) var(--ease-out);
 	}
 
-	/* The word in black, in the same font as the MAMBA logo: small, spaced
-	   out and calm, so the photo does the talking. Above the shadow. */
+	/* The word in red with a thin black outline (so it reads on any photo),
+	   in the same font as the MAMBA logo: small, spaced out and calm, so the
+	   photo does the talking. Above the shadow. */
 	.label {
 		position: relative;
 		z-index: 1;
@@ -121,13 +122,22 @@
 		line-height: var(--leading-tight);
 		text-align: center;
 		text-transform: uppercase;
-		color: var(--color-black);
+		color: var(--color-accent);
+		text-shadow:
+			-1px -1px 0 var(--color-black),
+			1px -1px 0 var(--color-black),
+			-1px 1px 0 var(--color-black),
+			1px 1px 0 var(--color-black),
+			0 -1px 0 var(--color-black),
+			0 1px 0 var(--color-black),
+			-1px 0 0 var(--color-black),
+			1px 0 0 var(--color-black);
 		transition: opacity var(--duration) var(--ease-out);
 	}
 
 	/* With a mouse: the photos sit under a shadow. Hovering (or keyboard
 	   focus) lifts the shadow off that photo, zooms it a little and brings
-	   its black word in. Touch screens can't hover, and on phone-sized
+	   its red word in. Touch screens can't hover, and on phone-sized
 	   screens the panels are stacked, so there the photos are clear and the
 	   words always show. */
 	@media (hover: hover) and (min-width: 701px) {
