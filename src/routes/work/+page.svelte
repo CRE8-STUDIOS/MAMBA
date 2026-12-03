@@ -3,8 +3,9 @@
   Two big photo (or video) panels covering the whole screen: MODEL on the left,
   CONTENT CREATION on the right, each one a link to its own section. The
   background photos come from the profile (loaded once in +layout.server.js);
-  without a photo a panel is plain light grey. With a mouse the photos sit
-  under a shadow; hovering one clears it and shows its word in red.
+  without a photo a panel is plain light grey. The photos sit under a shadow;
+  with a mouse, hovering one clears it and shows its word in red. On phones
+  the shadow and the words always show.
 -->
 
 <script>
@@ -101,15 +102,14 @@
 		transition: transform var(--duration) var(--ease-out);
 	}
 
-	/* Shadow over the photo while you're not pointing at it. Hidden by
-	   default; with a mouse it's shown on the panels you're not on (below).
+	/* Shadow over the photo. With a mouse it lifts off the panel you point
+	   at (below); on phones and tablets it always stays.
 	   (0.45 black: no token for an overlay) */
 	.panel::after {
 		content: '';
 		position: absolute;
 		inset: 0;
 		background-color: rgb(0 0 0 / 0.45);
-		opacity: 0;
 		transition: opacity var(--duration) var(--ease-out);
 	}
 
@@ -145,11 +145,11 @@
 	/* With a mouse: the photos sit under a shadow. Hovering (or keyboard
 	   focus) lifts the shadow off that photo, zooms it a little and brings
 	   its red word in. Touch screens can't hover, and on phone-sized
-	   screens the panels are stacked, so there the photos are clear and the
-	   words always show. */
+	   screens the panels are stacked, so there the shadow and the words
+	   always show. */
 	@media (hover: hover) and (min-width: 701px) {
-		.panel:not(:hover, :focus-visible)::after {
-			opacity: 1;
+		.panel:is(:hover, :focus-visible)::after {
+			opacity: 0;
 		}
 
 		.panel:not(:hover, :focus-visible) .label {
