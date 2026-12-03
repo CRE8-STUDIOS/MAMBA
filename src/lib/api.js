@@ -4,6 +4,7 @@
 
 import { error } from '@sveltejs/kit';
 import { supabase } from './supabase.js';
+import { isVideo } from './video.js';
 
 // Allowed project types per category (same as the CHECK constraint in supabase/schema.sql)
 const PROJECT_TYPES = {
@@ -175,29 +176,45 @@ export async function loadProjectGrid(category, url) {
 		projects: projects.map((p) => ({
 			...p,
 			url: projectUrl(p),
-			cover: photo(p.cover_image_url, [500, 800, 1100, 1400])
+			// The cover can be a video (campaigns): that plays as it is
+			cover: isVideo(p.cover_image_url)
+				? { video: p.cover_image_url }
+				: photo(p.cover_image_url, [500, 800, 1100, 1400])
 		}))
 	};
 }
 
 // Shared load for both detail pages: 404 when the slug isn't found in this
 // category. Besides the project (the header reads its brand) it hands the page
-// the hero and the gallery ready to show: photos in several sizes, videos as
-// they are (a video can't be resized).
+// the hero and the blocks ready to show: photos in several sizes, videos as
+// they are (a video can't be resized), texts as paragraphs.
 export async function loadProjectDetail(category, slug) {
 	const project = await getProjectBySlug(slug, category);
 	if (!project) error(404, 'Project not found');
 
-	const heroIsVideo = project.hero_url && project.hero_type === 'video';
-	const hero = heroIsVideo
-		? { video: project.hero_url, poster: resized(project.cover_image_url, 1600) }
-		: photo(project.hero_url || project.cover_image_url, [800, 1280, 1920, 2560]);
+	// The top: its own photo/video, else the cover (which may be a video too).
+	// A video gets the cover as poster when the cover is a photo.
+	const top = project.hero_url || project.cover_image_url;
+	const poster = isVideo(project.cover_image_url) ? null : resized(project.cover_image_url, 1600);
+	const hero = isVideo(top) ? { video: top, poster } : photo(top, [800, 1280, 1920, 2560]);
 
-	const media = project.project_images.map((item) =>
-		item.media_type === 'video'
-			? { id: item.id, video: item.image_url, alt: item.alt_text }
-			: { id: item.id, alt: item.alt_text, ...photo(item.image_url, [600, 1000, 1400, 2000]) }
-	);
+	// Full-width photos fill the screen, half-width ones half of it
+	const blocks = project.project_images
+		.map((item) => {
+			const base = { id: item.id, full: item.size === 'full' };
+			if (item.media_type === 'text') {
+				const paragraphs = (item.body ?? '')
+					.split(/\n\s*\n/)
+					.map((text) => text.trim())
+					.filter(Boolean);
+				return paragraphs.length ? { ...base, paragraphs } : null;
+			}
+			if (item.media_type === 'video')
+				return { ...base, video: item.image_url, alt: item.alt_text };
+			const widths = base.full ? [800, 1280, 1920, 2560] : [600, 1000, 1400, 2000];
+			return { ...base, alt: item.alt_text, ...photo(item.image_url, widths) };
+		})
+		.filter(Boolean);
 
-	return { project, hero, media };
+	return { project, hero, blocks };
 }

@@ -3,6 +3,10 @@
 // downloads nothing until it's played, and without JavaScript you can still
 // press play. With JavaScript, autoplay() below takes over.
 
+// True when a stored file is a video (by its extension). Used where a field
+// can hold a photo or a video, such as a project's cover.
+export const isVideo = (url) => /\.(mp4|webm|mov|m4v)(\?|$)/i.test(url ?? '');
+
 // True when the visitor asked to save data, or the connection is very slow
 // (2G). Only Chrome-based browsers report this; elsewhere it's false.
 export function slowConnection() {
@@ -64,4 +68,24 @@ export function autoplay(node) {
 			node.removeEventListener('keydown', onKey);
 		}
 	};
+}
+
+// Svelte action for a moving cover on a Work card: silent and looping while
+// it's on screen, paused when you scroll away. There's nothing to click (the
+// card is a link), so with reduced motion, Data Saver or a slow connection it
+// doesn't move at all: it shows its first frame as a still photo instead.
+export function coverVideo(node) {
+	node.muted = true;
+	if (slowConnection() || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+		node.preload = 'metadata';
+		node.src += '#t=0.1'; // load just enough to show the first frame
+		return;
+	}
+
+	const observer = new IntersectionObserver(
+		([entry]) => (entry.isIntersecting ? node.play().catch(() => {}) : node.pause()),
+		{ threshold: 0.25 }
+	);
+	observer.observe(node);
+	return { destroy: () => observer.disconnect() };
 }

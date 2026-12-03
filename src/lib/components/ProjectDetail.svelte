@@ -3,8 +3,9 @@
   /work/content-creation/[slug] so it's only built once.
   The whole page (header and menu button included) takes the project's
   theme_color, with black or white text depending on how dark it is.
-  Layout: a big landscape hero, the first gallery item next to the
-  description, then the rest of the gallery two per row.
+  Layout: a big landscape hero, then the blocks set in the admin, in their
+  order: photos, videos and texts, each half the width (two side by side) or
+  the full width.
 -->
 
 <script>
@@ -12,10 +13,10 @@
 	import { reveal, imageFade } from '#lib/reveal.js';
 	import { autoplay } from '#lib/video.js';
 
-	// project: the database row (title, description, colours).
-	// hero and media: the hero and the gallery, prepared in loadProjectDetail()
-	// (photos with src + srcset in several sizes, videos as { video }).
-	let { project, hero, media } = $props();
+	// project: the database row (title, colours).
+	// hero and blocks: prepared in loadProjectDetail() (photos with src +
+	// srcset in several sizes, videos as { video }, texts as { paragraphs }).
+	let { project, hero, blocks } = $props();
 
 	// Page colours from theme_color. They go in a <style> in <head> that
 	// overrides the site's colour tokens, so the body background, the header
@@ -31,25 +32,14 @@
 		}`;
 	});
 
-	// First gallery item goes next to the description, the rest below
-	const first = $derived(media[0]);
-	const rest = $derived(media.slice(1));
-
-	// The description as paragraphs, split on blank lines
-	const paragraphs = $derived(
-		(project.description ?? '')
-			.split(/\n\s*\n/)
-			.map((text) => text.trim())
-			.filter(Boolean)
-	);
+	// The first paragraph on the page, for search results and link previews
+	const intro = $derived(blocks.find((block) => block.paragraphs)?.paragraphs[0] ?? '');
 
 	// Page title and a short description for search results and link previews
 	const pageTitle = $derived(
 		[project.title, project.brand_name].filter(Boolean).join(' × ') + ' · MAMBA'
 	);
-	const metaDescription = $derived(
-		paragraphs[0]?.length > 155 ? paragraphs[0].slice(0, 152) + '…' : (paragraphs[0] ?? '')
-	);
+	const metaDescription = $derived(intro.length > 155 ? intro.slice(0, 152) + '…' : intro);
 </script>
 
 <svelte:head>
@@ -59,37 +49,43 @@
 	{@html `<style>${theme}</style>`}
 </svelte:head>
 
-<!-- One photo or video from the gallery. Photos come in several sizes: the
-     browser picks by `sizes` (half the screen, or all of it on phones and for
-     the wide last one). Videos play muted on a loop like a moving photo, only
-     while on screen (see #lib/video.js); `playsinline` keeps iPhones from
-     opening them full screen. -->
-{#snippet galleryItem(item, wide = false, delay = 0)}
-	<!-- Fades up into place as you scroll to it -->
-	<div class="frame" class:wide use:reveal={delay}>
-		{#if item.video}
-			<video
-				src={item.video}
-				aria-label={item.alt || undefined}
-				controls
-				muted
-				loop
-				playsinline
-				preload="none"
-				use:autoplay
-			></video>
-		{:else if item.src}
-			<img
-				src={item.src}
-				srcset={item.srcset}
-				sizes={wide ? '100vw' : '(max-width: 700px) 100vw, 50vw'}
-				alt={item.alt}
-				loading="lazy"
-				decoding="async"
-				use:imageFade
-			/>
-		{/if}
-	</div>
+<!-- One block: a text, a photo or a video. Photos come in several sizes:
+     the browser picks by `sizes` (half the screen, or all of it on phones and
+     for full-width ones). Videos play muted on a loop like a moving photo,
+     only while on screen (see #lib/video.js); `playsinline` keeps iPhones
+     from opening them full screen. Every block fades up into place as you
+     scroll to it. -->
+{#snippet block(item, delay)}
+	{#if item.paragraphs}
+		<div class="text" class:full={item.full} use:reveal={delay}>
+			{#each item.paragraphs as text, i (i)}<p>{text}</p>{/each}
+		</div>
+	{:else}
+		<div class="frame" class:full={item.full} use:reveal={delay}>
+			{#if item.video}
+				<video
+					src={item.video}
+					aria-label={item.alt || undefined}
+					controls
+					muted
+					loop
+					playsinline
+					preload="none"
+					use:autoplay
+				></video>
+			{:else if item.src}
+				<img
+					src={item.src}
+					srcset={item.srcset}
+					sizes={item.full ? '100vw' : '(max-width: 700px) 100vw, 50vw'}
+					alt={item.alt}
+					loading="lazy"
+					decoding="async"
+					use:imageFade
+				/>
+			{/if}
+		</div>
+	{/if}
 {/snippet}
 
 <article>
@@ -124,23 +120,11 @@
 		</div>
 	{/if}
 
-	{#if first || paragraphs.length}
-		<div class="intro">
-			{#if first}{@render galleryItem(first)}{/if}
-			{#if paragraphs.length}
-				<div class="description" use:reveal={120}>
-					{#each paragraphs as text, i (i)}<p>{text}</p>{/each}
-				</div>
-			{/if}
-		</div>
-	{/if}
-
-	{#if rest.length}
-		<div class="gallery">
-			{#each rest as item, i (item.id)}
-				<!-- With an odd number, the last one gets the whole row -->
-				<!-- Second photo of each pair fades in a moment after the first -->
-				{@render galleryItem(item, rest.length % 2 === 1 && i === rest.length - 1, (i % 2) * 120)}
+	{#if blocks.length}
+		<div class="blocks">
+			{#each blocks as item, i (item.id)}
+				<!-- A half block on the right fades in a moment after its neighbour -->
+				{@render block(item, !item.full && i % 2 ? 120 : 0)}
 			{/each}
 		</div>
 	{/if}
@@ -178,29 +162,32 @@
 		object-fit: cover;
 	}
 
-	/* Every gallery item is a portrait in a fixed 3:4 frame, so nothing jumps
-	   while it loads */
+	/* Two columns: a half block takes one, a full block the whole row */
+	.blocks {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--space-lg) var(--space-md);
+		align-items: start;
+	}
+
+	.full {
+		grid-column: 1 / -1;
+	}
+
+	/* Half-width photos and videos are portraits in a fixed 3:4 frame, so
+	   nothing jumps while they load. Full width as a portrait would be very
+	   tall: those go landscape. */
 	.frame {
 		aspect-ratio: 3 / 4;
 		overflow: hidden;
 		background-color: var(--color-surface);
 	}
 
-	/* A full-width item would be very tall as a portrait: it goes landscape */
-	.frame.wide {
-		grid-column: 1 / -1;
+	.frame.full {
 		aspect-ratio: 16 / 9;
 	}
 
-	/* First item on the left, description on the right, both half width */
-	.intro {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: var(--space-lg);
-		align-items: start;
-	}
-
-	.description {
+	.text {
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-md);
@@ -211,13 +198,12 @@
 		letter-spacing: var(--tracking-body);
 	}
 
-	.gallery {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: var(--space-md);
+	/* A full-width text stays a readable line length */
+	.text.full {
+		max-width: 48rem;
 	}
 
-	/* Phones: everything in one column, the description under the first photo */
+	/* Phones: everything in one column, in the same order */
 	@media (max-width: 700px) {
 		article {
 			--pad-top: var(--space-md);
@@ -226,10 +212,13 @@
 			padding-bottom: var(--space-xl);
 		}
 
-		.intro,
-		.gallery {
+		.blocks {
 			grid-template-columns: 1fr;
 			gap: var(--space-md);
+		}
+
+		.frame.full {
+			aspect-ratio: 4 / 3;
 		}
 	}
 </style>

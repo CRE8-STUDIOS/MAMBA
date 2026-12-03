@@ -54,7 +54,7 @@ function storageFile(url) {
 }
 
 // True for a link to a video file, so the site can show <video> instead of <img>
-export const isVideo = (url) => /\.(mp4|webm|mov|m4v)(\?|$)/i.test(url ?? '');
+export { isVideo } from '#lib/video.js';
 
 // A unique, readable storage path: folder/name-1733222333.ext
 export function storagePath(folder, fileName) {
