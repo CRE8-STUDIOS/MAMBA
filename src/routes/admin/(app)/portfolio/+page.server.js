@@ -5,6 +5,8 @@
 import { fail } from '@sveltejs/kit';
 import {
 	requireAdmin,
+	loadTexts,
+	saveTexts,
 	uploadedFiles,
 	removeFiles,
 	publicUrl,
@@ -24,8 +26,8 @@ async function currentIssue(locals) {
 }
 
 export async function load({ locals }) {
-	const issue = await currentIssue(locals);
-	if (!issue) return { issue: null, pages: [] };
+	const [issue, texts] = await Promise.all([currentIssue(locals), loadTexts(locals, 'portfolio')]);
+	if (!issue) return { issue: null, pages: [], texts };
 	const { data: pages } = await locals.supabase
 		.from('magazine_pages')
 		.select('id, position, image_path, alt, credit, focus_x, focus_y')
@@ -33,6 +35,7 @@ export async function load({ locals }) {
 		.order('position');
 	return {
 		issue,
+		texts,
 		pages: (pages ?? []).map((page) => ({ ...page, url: publicUrl('magazine', page.image_path) }))
 	};
 }
@@ -166,5 +169,10 @@ export const actions = {
 		if (!data?.length) return fail(403, { error: 'Not deleted' });
 		await removeFiles(locals, [publicUrl('magazine', data[0].image_path)]);
 		return { message: 'Page deleted' };
+	},
+
+	texts: async ({ request, locals }) => {
+		await requireAdmin(locals);
+		return saveTexts(locals, await request.formData(), 'portfolio');
 	}
 };

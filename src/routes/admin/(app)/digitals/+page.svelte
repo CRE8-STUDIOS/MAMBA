@@ -9,6 +9,7 @@
 	import MediaField from '#lib/components/admin/MediaField.svelte';
 	import MultiUpload from '#lib/components/admin/MultiUpload.svelte';
 	import Notice from '#lib/components/admin/Notice.svelte';
+	import PageTexts from '#lib/components/admin/PageTexts.svelte';
 	import RowActions from '#lib/components/admin/RowActions.svelte';
 
 	let { data, form } = $props();
@@ -137,6 +138,8 @@
 		<MultiUpload label="Add photos" folder="digitals" />
 	</form>
 </section>
+
+<PageTexts page="digitals" saved={data.texts} />
 
 <style>
 	h1 {

@@ -5,6 +5,8 @@
 import { fail, redirect } from '@sveltejs/kit';
 import {
 	requireAdmin,
+	loadTexts,
+	saveTexts,
 	saveFields,
 	removeFiles,
 	reorder,
@@ -19,7 +21,7 @@ import {
 const FIRST_TYPE = { modelling: 'brand', content_creation: 'brand' };
 
 export async function load({ locals }) {
-	const [{ data: profile }, { data: projects }] = await Promise.all([
+	const [{ data: profile }, { data: projects }, texts] = await Promise.all([
 		locals.supabase
 			.from('profile')
 			.select('id, work_modelling_cover_url, work_content_cover_url')
@@ -28,11 +30,13 @@ export async function load({ locals }) {
 		locals.supabase
 			.from('projects')
 			.select('id, title, category, type, is_published, cover_image_url')
-			.order('sort_order')
+			.order('sort_order'),
+		loadTexts(locals, 'work')
 	]);
 	const all = projects ?? [];
 	return {
 		profile,
+		texts,
 		modelling: all.filter((p) => p.category === 'modelling'),
 		content: all.filter((p) => p.category === 'content_creation')
 	};
@@ -119,5 +123,10 @@ export const actions = {
 			...(images ?? []).map((image) => image.image_url)
 		]);
 		return { message: 'Project deleted' };
+	},
+
+	texts: async ({ request, locals }) => {
+		await requireAdmin(locals);
+		return saveTexts(locals, await request.formData(), 'work');
 	}
 };

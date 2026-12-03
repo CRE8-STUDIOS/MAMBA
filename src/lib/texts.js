@@ -1,90 +1,184 @@
-// Every fixed word on the site, editable in the admin (Texts page) and stored
-// in the site_text table. Each key has a built-in word that's used when the
-// admin left it empty, so the site never shows a blank. `group` is only for
-// sorting them on the Texts page.
+// Every fixed word on the site, stored in the site_text table and edited in
+// the admin on the editor of the page it belongs to (`page`: home, digitals,
+// portfolio or work; the menu words are with home). `group` is the heading
+// it sits under there. Each key has a built-in word that's used when the
+// admin left it empty, so the site never shows a blank.
 
 export const TEXTS = {
 	// Menu
-	'menu.digitals': { group: 'Menu', label: 'Menu: Digitals', value: 'Digitals' },
-	'menu.portfolio': { group: 'Menu', label: 'Menu: Portfolio', value: 'Portfolio' },
-	'menu.work': { group: 'Menu', label: 'Menu: Work', value: 'Work' },
+	'menu.digitals': { page: 'home', group: 'Menu', label: 'Digitals', value: 'Digitals' },
+	'menu.portfolio': { page: 'home', group: 'Menu', label: 'Portfolio', value: 'Portfolio' },
+	'menu.work': { page: 'home', group: 'Menu', label: 'Work', value: 'Work' },
 
 	// The words under MAMBA in the header
-	'header.portfolio': { group: 'Header', label: 'Under MAMBA on Portfolio', value: 'Portfolio' },
-	'header.work': { group: 'Header', label: 'Under MAMBA on Work (red)', value: 'Work' },
-	'header.modelling': { group: 'Header', label: 'Section name: modelling', value: 'Modelling' },
+	'header.portfolio': {
+		page: 'portfolio',
+		group: 'Under MAMBA',
+		label: 'Portfolio',
+		value: 'Portfolio'
+	},
+	'header.work': {
+		page: 'work',
+		group: 'Under MAMBA',
+		label: 'Work (red)',
+		value: 'Work'
+	},
+	'header.modelling': {
+		page: 'work',
+		group: 'Under MAMBA',
+		label: 'Modelling section',
+		value: 'Modelling'
+	},
 	'header.content_creation': {
-		group: 'Header',
-		label: 'Section name: content creation',
+		page: 'work',
+		group: 'Under MAMBA',
+		label: 'Content creation section',
 		value: 'Content creation'
 	},
 
 	// Work
-	'work.model': { group: 'Work', label: 'Choice panel: modelling', value: 'Model' },
+	'work.model': {
+		page: 'work',
+		group: 'Choice page',
+		label: 'Modelling panel',
+		value: 'Model'
+	},
 	'work.content_creation': {
-		group: 'Work',
-		label: 'Choice panel: content creation',
+		page: 'work',
+		group: 'Choice page',
+		label: 'Content creation panel',
 		value: 'Content creation'
 	},
-	'filter.all': { group: 'Work', label: 'Filter: all', value: 'All' },
-	'filter.brand': { group: 'Work', label: 'Filter: brands', value: 'Brands' },
-	'filter.campaign': { group: 'Work', label: 'Filter: campaign', value: 'Campaign' },
-	'filter.runway': { group: 'Work', label: 'Filter: runway', value: 'Runway' },
-	'filter.magazine': { group: 'Work', label: 'Filter: magazine', value: 'Magazine' },
-	'filter.concept': { group: 'Work', label: 'Filter: concepts', value: 'Concepts' },
-	'work.empty': { group: 'Work', label: 'Filter with no projects', value: 'Nothing here yet' },
+	'filter.all': { page: 'work', group: 'Filters', label: 'All', value: 'All' },
+	'filter.brand': { page: 'work', group: 'Filters', label: 'Brands', value: 'Brands' },
+	'filter.campaign': {
+		page: 'work',
+		group: 'Filters',
+		label: 'Campaign',
+		value: 'Campaign'
+	},
+	'filter.runway': { page: 'work', group: 'Filters', label: 'Runway', value: 'Runway' },
+	'filter.magazine': {
+		page: 'work',
+		group: 'Filters',
+		label: 'Magazine',
+		value: 'Magazine'
+	},
+	'filter.concept': {
+		page: 'work',
+		group: 'Filters',
+		label: 'Concepts',
+		value: 'Concepts'
+	},
+	'work.empty': {
+		page: 'work',
+		group: 'Filters',
+		label: 'Filter with no projects',
+		value: 'Nothing here yet'
+	},
 
 	// Digitals
-	'digitals.height': { group: 'Digitals', label: 'Measurement: height', value: 'Height' },
-	'digitals.bust': { group: 'Digitals', label: 'Measurement: bust', value: 'Bust' },
-	'digitals.waist': { group: 'Digitals', label: 'Measurement: waist', value: 'Waist' },
-	'digitals.hips': { group: 'Digitals', label: 'Measurement: hips', value: 'Hips' },
-	'digitals.top': { group: 'Digitals', label: 'Size: top', value: 'Top' },
-	'digitals.bottom': { group: 'Digitals', label: 'Size: bottom', value: 'Bottom' },
-	'digitals.shoes': { group: 'Digitals', label: 'Size: shoes', value: 'Shoes' },
-	'digitals.hair': { group: 'Digitals', label: 'Hair', value: 'Hair' },
-	'digitals.eyes': { group: 'Digitals', label: 'Eyes', value: 'Eyes' },
-	'digitals.link_portfolio': { group: 'Digitals', label: 'Link: Portfolio', value: 'Portfolio' },
-	'digitals.link_work': { group: 'Digitals', label: 'Link: Work', value: 'Work' },
-	'digitals.link_instagram': { group: 'Digitals', label: 'Link: Instagram', value: 'Instagram' },
-	'digitals.link_tiktok': { group: 'Digitals', label: 'Link: TikTok', value: 'TikTok' },
+	'digitals.height': {
+		page: 'digitals',
+		group: 'Labels',
+		label: 'Height',
+		value: 'Height'
+	},
+	'digitals.bust': { page: 'digitals', group: 'Labels', label: 'Bust', value: 'Bust' },
+	'digitals.waist': {
+		page: 'digitals',
+		group: 'Labels',
+		label: 'Waist',
+		value: 'Waist'
+	},
+	'digitals.hips': { page: 'digitals', group: 'Labels', label: 'Hips', value: 'Hips' },
+	'digitals.top': { page: 'digitals', group: 'Labels', label: 'Top', value: 'Top' },
+	'digitals.bottom': { page: 'digitals', group: 'Labels', label: 'Bottom', value: 'Bottom' },
+	'digitals.shoes': { page: 'digitals', group: 'Labels', label: 'Shoes', value: 'Shoes' },
+	'digitals.hair': { page: 'digitals', group: 'Labels', label: 'Hair', value: 'Hair' },
+	'digitals.eyes': { page: 'digitals', group: 'Labels', label: 'Eyes', value: 'Eyes' },
+	'digitals.link_portfolio': {
+		page: 'digitals',
+		group: 'Links',
+		label: 'Portfolio',
+		value: 'Portfolio'
+	},
+	'digitals.link_work': { page: 'digitals', group: 'Links', label: 'Work', value: 'Work' },
+	'digitals.link_instagram': {
+		page: 'digitals',
+		group: 'Links',
+		label: 'Instagram',
+		value: 'Instagram'
+	},
+	'digitals.link_tiktok': {
+		page: 'digitals',
+		group: 'Links',
+		label: 'TikTok',
+		value: 'TikTok'
+	},
 	'digitals.intro_video': {
-		group: 'Digitals',
+		page: 'digitals',
+		group: 'Video',
 		label: 'Heading above the video',
 		value: 'Introduction video'
 	},
-	'video.play': { group: 'Digitals', label: 'Video button: play', value: 'Play' },
-	'video.sound_on': { group: 'Digitals', label: 'Video button: sound on', value: 'Sound on' },
-	'video.sound_off': { group: 'Digitals', label: 'Video button: sound off', value: 'Sound off' },
+	'video.play': { page: 'digitals', group: 'Video', label: 'Play', value: 'Play' },
+	'video.sound_on': {
+		page: 'digitals',
+		group: 'Video',
+		label: 'Sound on',
+		value: 'Sound on'
+	},
+	'video.sound_off': {
+		page: 'digitals',
+		group: 'Video',
+		label: 'Sound off',
+		value: 'Sound off'
+	},
 
 	// Portfolio
-	'portfolio.look_inside': { group: 'Portfolio', label: 'Button: open', value: 'Look inside' },
-	'portfolio.read_again': { group: 'Portfolio', label: 'Button: start again', value: 'Read again' },
+	'portfolio.look_inside': {
+		page: 'portfolio',
+		group: 'Buttons',
+		label: 'Open the magazine',
+		value: 'Look inside'
+	},
+	'portfolio.read_again': {
+		page: 'portfolio',
+		group: 'Buttons',
+		label: 'Start again (last page)',
+		value: 'Read again'
+	},
 
 	// Page titles and descriptions (browser tab, search results, link previews)
 	'meta.home_title': {
-		group: 'Search & tabs',
-		label: 'Home: title',
+		page: 'home',
+		group: 'Search results & browser tab',
+		label: 'Title',
 		value: 'MAMBA · Model & content creator'
 	},
 	'meta.home_description': {
-		group: 'Search & tabs',
-		label: 'Home: description',
+		page: 'home',
+		group: 'Search results & browser tab',
+		label: 'Description',
 		value: 'MAMBA, model and content creator: digitals, portfolio and work.'
 	},
 	'meta.digitals_description': {
-		group: 'Search & tabs',
-		label: 'Digitals: description',
+		page: 'digitals',
+		group: 'Search results & browser tab',
+		label: 'Description',
 		value: 'MAMBA digitals: measurements, sizes and natural photos.'
 	},
 	'meta.portfolio_description': {
-		group: 'Search & tabs',
-		label: 'Portfolio: description',
+		page: 'portfolio',
+		group: 'Search results & browser tab',
+		label: 'Description',
 		value: 'The MAMBA portfolio as a magazine to flip through.'
 	},
 	'meta.work_description': {
-		group: 'Search & tabs',
-		label: 'Work: description',
+		page: 'work',
+		group: 'Search results & browser tab',
+		label: 'Description',
 		value: 'Modelling and content creation work by MAMBA.'
 	}
 };

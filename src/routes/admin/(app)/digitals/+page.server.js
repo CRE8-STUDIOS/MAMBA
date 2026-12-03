@@ -4,6 +4,8 @@
 import { fail } from '@sveltejs/kit';
 import {
 	requireAdmin,
+	loadTexts,
+	saveTexts,
 	saveFields,
 	uploadedFiles,
 	removeFiles,
@@ -14,11 +16,12 @@ import {
 } from '#lib/server/admin.js';
 
 export async function load({ locals }) {
-	const [{ data: profile }, { data: photos }] = await Promise.all([
+	const [{ data: profile }, { data: photos }, texts] = await Promise.all([
 		locals.supabase.from('profile').select('*').limit(1).single(),
-		locals.supabase.from('digitals').select('id, image_url, alt_text').order('sort_order')
+		locals.supabase.from('digitals').select('id, image_url, alt_text').order('sort_order'),
+		loadTexts(locals, 'digitals')
 	]);
-	return { profile, photos: photos ?? [] };
+	return { profile, photos: photos ?? [], texts };
 }
 
 export const actions = {
@@ -94,5 +97,10 @@ export const actions = {
 		if (!data?.length) return fail(403, { error: 'Not deleted' });
 		await removeFiles(locals, [data[0].image_url]);
 		return { message: 'Photo deleted' };
+	},
+
+	texts: async ({ request, locals }) => {
+		await requireAdmin(locals);
+		return saveTexts(locals, await request.formData(), 'digitals');
 	}
 };

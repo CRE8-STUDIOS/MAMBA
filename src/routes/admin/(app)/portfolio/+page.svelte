@@ -9,6 +9,7 @@
 	import { enhance } from '$app/forms';
 	import MultiUpload from '#lib/components/admin/MultiUpload.svelte';
 	import Notice from '#lib/components/admin/Notice.svelte';
+	import PageTexts from '#lib/components/admin/PageTexts.svelte';
 	import RowActions from '#lib/components/admin/RowActions.svelte';
 
 	let { data, form } = $props();
@@ -98,6 +99,8 @@
 		</form>
 	</section>
 {/if}
+
+<PageTexts page="portfolio" saved={data.texts} />
 
 <style>
 	h1 {

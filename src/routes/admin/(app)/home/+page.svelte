@@ -8,6 +8,7 @@
 	import { enhance } from '$app/forms';
 	import MediaField from '#lib/components/admin/MediaField.svelte';
 	import Notice from '#lib/components/admin/Notice.svelte';
+	import PageTexts from '#lib/components/admin/PageTexts.svelte';
 
 	let { data, form } = $props();
 	const p = $derived(data.profile);
@@ -20,7 +21,7 @@
 <h1 class="font-display">Home</h1>
 <Notice {form} />
 
-<form method="POST" enctype="multipart/form-data" use:enhance class="editor">
+<form method="POST" action="?/save" enctype="multipart/form-data" use:enhance class="editor">
 	<input type="hidden" name="id" value={p.id} />
 
 	<div class="fields">
@@ -50,6 +51,8 @@
 
 	<button class="button" type="submit">Save</button>
 </form>
+
+<PageTexts page="home" saved={data.texts} />
 
 <style>
 	h1 {

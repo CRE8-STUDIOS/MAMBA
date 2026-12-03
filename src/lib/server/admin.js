@@ -3,6 +3,7 @@
 
 import { fail, redirect } from '@sveltejs/kit';
 import { PUBLIC_SUPABASE_URL } from '$app/env/public';
+import { TEXTS } from '#lib/texts.js';
 
 // Lets only signed-in admins through; everyone else goes to the login page.
 // Used by the admin layout and by every admin form action (actions run
@@ -229,4 +230,41 @@ export async function uniqueSlug(locals, table, slug, except) {
 	let free = base;
 	for (let number = 2; taken.has(free); number++) free = `${base}-${number}`;
 	return free;
+}
+
+// ---------------------------------------------------------------------------
+// The fixed words of one page (site_text, see #lib/texts.js)
+// ---------------------------------------------------------------------------
+
+const keysOf = (page) =>
+	Object.entries(TEXTS)
+		.filter(([, text]) => text.page === page)
+		.map(([key]) => key);
+
+// The words saved for one page's editor → { key: word }
+export async function loadTexts(locals, page) {
+	const { data } = await locals.supabase
+		.from('site_text')
+		.select('key, value')
+		.in('key', keysOf(page));
+	return Object.fromEntries((data ?? []).map((row) => [row.key, row.value]));
+}
+
+// Saves the words of one page: a filled-in field is stored, an emptied one
+// is removed so the site goes back to the built-in word
+export async function saveTexts(locals, form, page) {
+	const filled = [];
+	const emptied = [];
+	for (const key of keysOf(page)) {
+		const value = text(form, key);
+		if (value) filled.push({ key, value });
+		else emptied.push(key);
+	}
+
+	if (emptied.length) {
+		const { error } = await locals.supabase.from('site_text').delete().in('key', emptied);
+		if (error) return fail(500, { error: error.message });
+	}
+	if (!filled.length) return { message: 'Saved ✓' };
+	return done(await locals.supabase.from('site_text').upsert(filled).select('key'));
 }

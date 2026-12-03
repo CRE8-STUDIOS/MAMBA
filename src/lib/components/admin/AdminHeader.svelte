@@ -13,7 +13,6 @@
 		{ href: '/admin/digitals', label: 'Digitals' },
 		{ href: '/admin/portfolio', label: 'Portfolio' },
 		{ href: '/admin/work', label: 'Work' },
-		{ href: '/admin/texts', label: 'Texts' },
 		{ href: '/admin/admins', label: 'Admins' }
 	];
 
