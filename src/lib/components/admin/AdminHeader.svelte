@@ -1,16 +1,19 @@
 <!--
   Top bar of the admin: MAMBA ADMIN (back to the overview), the sections,
-  a link to the live site and Sign out. The sections are added here as they
-  are built; the current one is marked with aria-current.
+  a link to the live site and Sign out. The current section is marked with
+  aria-current.
 -->
 
 <script>
 	import { page } from '$app/state';
 
-	let { email } = $props();
-
 	const sections = [
 		{ href: '/admin', label: 'Overview' },
+		{ href: '/admin/home', label: 'Home' },
+		{ href: '/admin/digitals', label: 'Digitals' },
+		{ href: '/admin/portfolio', label: 'Portfolio' },
+		{ href: '/admin/work', label: 'Work' },
+		{ href: '/admin/texts', label: 'Texts' },
 		{ href: '/admin/admins', label: 'Admins' }
 	];
 
@@ -33,7 +36,7 @@
 		<a href="/" target="_blank" rel="noopener">View site ↗</a>
 		<!-- Signing out is a form, so it works without JavaScript too -->
 		<form method="POST" action="/admin/login?/logout">
-			<button class="button quiet" type="submit" title={email}>Sign out</button>
+			<button class="button quiet" type="submit">Sign out</button>
 		</form>
 	</div>
 </header>

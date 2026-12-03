@@ -12,7 +12,7 @@
 </script>
 
 <AdminShell>
-	<AdminHeader email={data.email} />
+	<AdminHeader />
 	<main id="main" tabindex="-1">
 		{@render children()}
 	</main>
