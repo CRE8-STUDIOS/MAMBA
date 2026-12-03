@@ -191,7 +191,12 @@ export async function loadProjectGrid(category, url) {
 export async function loadProjectDetail(category, slug) {
 	const project = await getProjectBySlug(slug, category);
 	if (!project) error(404, 'Project not found');
+	return projectDetail(project);
+}
 
+// A project row (with its project_images, in order) shaped for ProjectDetail.
+// Also used by the admin's preview, which loads drafts too.
+export function projectDetail(project) {
 	// The top: its own photo/video, else the cover (which may be a video too).
 	// A video gets the cover as poster when the cover is a photo.
 	const top = project.hero_url || project.cover_image_url;

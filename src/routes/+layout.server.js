@@ -13,8 +13,9 @@ import { isVideo } from '#lib/video.js';
 const panel = (url) => (isVideo(url) ? { video: url } : photo(url, [700, 1000, 1400, 2000]));
 
 export async function load({ route }) {
-	// The admin loads its own data
-	if (route.id?.startsWith('/admin')) return {};
+	// The admin loads its own data (its preview of a project page looks like
+	// the site, so that one gets the header's data too)
+	if (route.id?.startsWith('/admin') && !route.id.startsWith('/admin/preview')) return {};
 
 	const [profile, texts] = await Promise.all([
 		getProfile(

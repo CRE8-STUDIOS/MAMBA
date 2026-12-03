@@ -49,10 +49,12 @@
 		}
 	});
 
-	// Project detail pages show "MAMBA × brand" instead. The project comes from
-	// the page's own load (page.data), so the header doesn't fetch anything.
+	// Project detail pages (and the admin's preview of one) show "MAMBA ×
+	// brand" instead. The project comes from the page's own load (page.data),
+	// so the header doesn't fetch anything.
 	const isDetail = $derived(
-		page.route.id?.startsWith('/work/') && page.route.id.endsWith('/[slug]')
+		(page.route.id?.startsWith('/work/') && page.route.id.endsWith('/[slug]')) ||
+			page.route.id === '/admin/preview/[id]'
 	);
 	const brand = $derived.by(() => {
 		const project = isDetail ? page.data.project : null;
