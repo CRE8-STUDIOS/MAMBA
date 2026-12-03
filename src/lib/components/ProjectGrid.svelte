@@ -14,6 +14,7 @@
 	import { reveal, imageFade } from '#lib/reveal.js';
 	import { sprayWord } from '#lib/spray.js';
 	import { t } from '#lib/texts.js';
+	import { coverVideo } from '#lib/video.js';
 
 	let { title, data } = $props();
 
@@ -126,7 +127,21 @@
 			<li animate:flip={glide} out:fade={leave}>
 				<!-- The whole card is the link; neighbours fade in one after the other -->
 				<a class="card" href={project.url} use:reveal={(i % 2) * 120}>
-					{#if project.cover}
+					{#if project.cover?.video}
+						<!-- A moving cover (campaigns): silent, on a loop, only while on
+						     screen. Decorative like the photo, so hidden from screen
+						     readers and not focusable: the card itself is the link. -->
+						<video
+							src={project.cover.video}
+							muted
+							loop
+							playsinline
+							preload="none"
+							aria-hidden="true"
+							tabindex="-1"
+							use:coverVideo
+						></video>
+					{:else if project.cover}
 						<!-- Decorative: the title is the link text. Several sizes:
 						     half the screen, or all of it on phones. -->
 						<img
@@ -140,7 +155,7 @@
 						/>
 					{/if}
 					<h2 class="card-title font-graffiti">{project.title}</h2>
-					<span class="arrow" aria-hidden="true"></span>
+					<span class="arrow-outline" aria-hidden="true"><span class="arrow"></span></span>
 				</a>
 			</li>
 		{/each}
@@ -304,7 +319,8 @@
 		background-color: var(--color-surface);
 	}
 
-	.card img {
+	.card img,
+	.card video {
 		position: absolute;
 		inset: 0;
 		width: 100%;
@@ -320,7 +336,17 @@
 		right: var(--space-md);
 		font-size: var(--text-lg);
 		line-height: 1.1;
-		color: var(--color-text);
+		/* White with a thin black outline, so it reads on any photo or video */
+		color: var(--color-white);
+		text-shadow:
+			-1px -1px 0 var(--color-black),
+			1px -1px 0 var(--color-black),
+			-1px 1px 0 var(--color-black),
+			1px 1px 0 var(--color-black),
+			0 -1px 0 var(--color-black),
+			0 1px 0 var(--color-black),
+			-1px 0 0 var(--color-black),
+			1px 0 0 var(--color-black);
 	}
 
 	/* Round arrow button: a scribbled circle and arrow in the style of the
@@ -331,14 +357,29 @@
 		bottom: var(--space-md);
 		width: var(--space-lg);
 		aspect-ratio: 1;
-		background-color: var(--color-text);
+		background-color: var(--color-white);
 		mask: url('/icons/arrow-right.svg') center / contain no-repeat;
 		transition: transform var(--duration) var(--ease-out);
 	}
 
+	/* The same thin black outline as the title. A mask cuts off shadows, so
+	   it's drawn on the wrapper around the arrow. */
+	.arrow-outline {
+		position: absolute;
+		right: var(--space-md);
+		bottom: var(--space-md);
+		filter: drop-shadow(1px 0 0 var(--color-black)) drop-shadow(-1px 0 0 var(--color-black))
+			drop-shadow(0 1px 0 var(--color-black)) drop-shadow(0 -1px 0 var(--color-black));
+	}
+
+	.arrow-outline .arrow {
+		position: static;
+		display: block;
+	}
+
 	/* Hover or keyboard focus: the photo zooms a little, the arrow nudges right */
-	.card:hover img,
-	.card:focus-visible img {
+	.card:hover :is(img, video),
+	.card:focus-visible :is(img, video) {
 		transform: scale(1.05);
 	}
 
@@ -388,13 +429,14 @@
 		}
 
 		.card img,
+		.card video,
 		.arrow,
 		.filter {
 			transition: none;
 		}
 
-		.card:hover img,
-		.card:focus-visible img,
+		.card:hover :is(img, video),
+		.card:focus-visible :is(img, video),
 		.card:hover .arrow,
 		.card:focus-visible .arrow {
 			transform: none;
