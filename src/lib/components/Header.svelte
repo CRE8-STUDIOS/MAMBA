@@ -70,6 +70,12 @@
 	const isPreview = $derived(page.route.id === '/admin/preview/[id]');
 	const hasBack = $derived((isWork && page.route.id !== '/work') || isPreview);
 
+	// The Work overviews (the grids): on phones MAMBA stays in the middle
+	// there, between the back arrow and the menu
+	const isOverview = $derived(
+		page.route.id === '/work/modelling' || page.route.id === '/work/content-creation'
+	);
+
 	// Logo in the middle: pages with a lockup, and every Work page (also its
 	// 404 page), so the logo never sits under the back button on the left
 	const isCentered = $derived(!!lockup || !!brand || hasBack);
@@ -142,6 +148,7 @@
 	class:home={isHome}
 	class:centered={isCentered}
 	class:has-back={hasBack && !isOpen}
+	class:overview={isOverview}
 	class:over-photo={isOverPhoto}
 >
 	{#if hasBack && !isOpen}
@@ -641,17 +648,18 @@
 			translate: none;
 		}
 
-		/* Phones: MAMBA always on the left, never centred. With a back button
+		/* Phones: MAMBA on the left, except on the Work overviews, where it
+		   stays in the middle between the back arrow and the menu. With a back button
 		   it starts after it (the button ends 87px from the edge; a bit more,
 		   so the "×" before a brand name has room too).
 		   It scales with the screen (no token for this): about 22px on a
 		   360px phone up to the normal 36px, so MAMBA (a very wide font)
 		   always keeps a gap to the menu button. */
-		header.centered {
+		header.centered:not(.overview) {
 			justify-content: flex-start;
 		}
 
-		header.has-back {
+		header.has-back:not(.overview) {
 			padding-left: 104px;
 		}
 
