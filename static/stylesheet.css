@@ -105,6 +105,18 @@ button {
 
 /* GENERAL STYLES */
 
+/* Pages only move up and down: anything wider than the screen is cut off
+   at its edge instead of making the page slide sideways or zoom out
+   (clip, unlike hidden, keeps position: sticky working). No sideways
+   bounce either, and no double-tap zoom; pinch-to-zoom stays, people with
+   poor eyesight need it. */
+html,
+body {
+	overflow-x: clip;
+	overscroll-behavior-x: none;
+	touch-action: manipulation;
+}
+
 body {
 	background-color: var(--color-bg);
 	color: var(--color-text);

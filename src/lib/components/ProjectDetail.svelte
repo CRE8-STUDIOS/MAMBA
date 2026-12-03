@@ -129,9 +129,13 @@
 	/* Landscape hero edge to edge: it stretches past the page padding on
 	   both sides and runs up behind the header (85px = header height), which
 	   has no background, so the logo and menu sit on top of the photo */
+	/* Landscape (16:9 of the full width), but at least 60% of the screen
+	   high; the photo or video is cropped to fit. A height instead of
+	   aspect-ratio + min-height: that pair makes the box wider than the
+	   screen on phones (the browser keeps the ratio), so the page could
+	   slide sideways. */
 	.hero {
-		aspect-ratio: 16 / 9;
-		min-height: 60svh;
+		height: max(60svh, 56.25vw);
 		margin: calc((var(--pad-top) + 85px) * -1) calc(var(--pad-x) * -1) 0;
 		overflow: hidden;
 		background-color: var(--color-surface);
