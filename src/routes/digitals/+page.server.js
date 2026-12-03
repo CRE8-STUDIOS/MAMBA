@@ -36,7 +36,7 @@ export async function load({ parent }) {
 	// Always four tiles; missing photos become grey placeholders
 	const photos = digitals
 		.slice(0, 4)
-		.map((d) => ({ src: resized(d.image_url, 1200), alt: d.alt_text }));
+		.map((d) => ({ src: resized(d.image_url, 1200), alt: d.alt_text ?? '' }));
 	while (photos.length < 4) photos.push({ src: null, alt: null });
 
 	return {

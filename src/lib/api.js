@@ -220,7 +220,8 @@ export function projectDetail(project) {
 				return { ...base, video: item.image_url, alt: item.alt_text, sound: item.has_sound };
 			}
 			const widths = base.full ? [800, 1280, 1920, 2560] : [600, 1000, 1400, 2000];
-			return { ...base, alt: item.alt_text, ...photo(item.image_url, widths) };
+			// No description = decorative (alt=""), never a missing alt
+			return { ...base, alt: item.alt_text ?? '', ...photo(item.image_url, widths) };
 		})
 		.filter(Boolean);
 
