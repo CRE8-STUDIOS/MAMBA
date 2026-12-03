@@ -62,7 +62,10 @@
 					fetchpriority="high"
 				/>
 			{/if}
-			<span class="label font-display spray">{panel.label}</span>
+			<!-- Each word on its own line (CONTENT above CREATION) -->
+			<span class="label font-display spray">
+				{#each panel.label.split(' ') as word, i (i)}<span class="word">{word}</span>{/each}
+			</span>
 		</a>
 	{/each}
 </nav>
@@ -133,6 +136,10 @@
 			-1px 0 0 var(--color-black),
 			1px 0 0 var(--color-black);
 		transition: opacity var(--duration) var(--ease-out);
+	}
+
+	.word {
+		display: block;
 	}
 
 	/* With a mouse: the photos sit under a shadow. Hovering (or keyboard
