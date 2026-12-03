@@ -5,7 +5,7 @@
   On Portfolio and the Work pages the logo is the page title, centred, with
   the section name under it in red graffiti (see `lockup` below). On a project
   detail page it reads "MAMBA × brand".
-  The Work pages have a back button on the left (hidden while the menu is open). Over a photo (/work,
+  The Work pages below the choice page have a back button on the left (hidden while the menu is open). Over a photo (/work,
   project detail) it gets a shadow from the top in the background colour.
 -->
 
@@ -60,8 +60,10 @@
 	});
 
 	const lockup = $derived(lockups[page.route.id] ?? null);
-	// Only the Work pages have a back button (they go a few levels deep)
+	// The Work pages go a few levels deep, so they have a back button; not
+	// the choice page /work itself, which is a first stop from the menu
 	const isWork = $derived(page.route.id?.startsWith('/work') ?? false);
+	const hasBack = $derived(isWork && page.route.id !== '/work');
 
 	// Logo in the middle: pages with a lockup, and every Work page (also its
 	// 404 page), so the logo never sits under the back button on the left
@@ -123,7 +125,7 @@
 <svelte:window onkeydown={onKeydown} onclick={onWindowClick} />
 
 <header class:home={isHome} class:centered={isCentered} class:over-photo={isOverPhoto}>
-	{#if isWork && !isOpen}
+	{#if hasBack && !isOpen}
 		<!-- Scribbled arrow pointing left, in the style of the menu icon -->
 		<a class="back" href={backHref} aria-label="Back">
 			<span class="back-icon" aria-hidden="true"></span>
@@ -271,14 +273,15 @@
 	/* Over a photo: a shadow from the top in the page's background colour,
 	   fading out downwards, so the logo, back and menu buttons stay readable.
 	   Behind the header's content (the header is its own stacking layer, so
-	   -1 still stays above the page). 170px: about twice the header height. */
+	   -1 still stays above the page). Kept subtle: shorter than the old
+	   170px and starting at 70% strength, just enough behind the logo. */
 	header.over-photo::before {
 		content: '';
 		position: absolute;
 		inset: 0 0 auto;
 		z-index: -1;
-		height: 170px;
-		background: linear-gradient(var(--color-bg), transparent);
+		height: 120px;
+		background: linear-gradient(color-mix(in srgb, var(--color-bg) 70%, transparent), transparent);
 		pointer-events: none;
 	}
 
