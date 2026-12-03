@@ -2,7 +2,8 @@
   Admin → one project (/admin/work/[id]): the basics (title, brand, type,
   colour, on the site), the cover / top / logo and the blocks the page is
   built from: photos, videos and texts, each half or full width, in any order.
-  The blocks are laid out like on the page, so you see what you get.
+  The blocks are laid out like on the page, and a preview panel shows the
+  real page next to the form.
 -->
 
 <script>
@@ -10,6 +11,7 @@
 	import MediaField from '#lib/components/admin/MediaField.svelte';
 	import MultiUpload from '#lib/components/admin/MultiUpload.svelte';
 	import Notice from '#lib/components/admin/Notice.svelte';
+	import PreviewPanel from '#lib/components/admin/PreviewPanel.svelte';
 	import RowActions from '#lib/components/admin/RowActions.svelte';
 
 	let { data, form } = $props();
@@ -52,6 +54,8 @@
 			Hidden: not on the site yet. Tick “Show on the site” below when it's ready.
 		{/if}
 	</p>
+	<!-- The page as visitors will see it, reloaded after every save -->
+	<PreviewPanel src="/admin/preview/{p.id}" version={data.project} />
 </header>
 
 <Notice {form} />
@@ -212,6 +216,11 @@
 	.back {
 		display: inline-block;
 		margin-bottom: 0.5rem;
+	}
+
+	header {
+		display: grid;
+		gap: 0.75rem;
 	}
 
 	.stack {
