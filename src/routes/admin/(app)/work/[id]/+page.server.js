@@ -23,12 +23,17 @@ const TYPES = {
 };
 
 export async function load({ locals, params }) {
-	const { data: project } = await locals.supabase
+	const { data: project, error: queryError } = await locals.supabase
 		.from('projects')
-		.select('*, project_images(id, image_url, alt_text, media_type, body, size, sort_order)')
+		.select(
+			'*, project_images(id, image_url, alt_text, media_type, body, size, has_sound, sort_order)'
+		)
 		.eq('id', params.id)
 		.order('sort_order', { referencedTable: 'project_images' })
 		.maybeSingle();
+	// A failed query is a real problem (e.g. a column the database doesn't
+	// have yet): show that, instead of pretending the project doesn't exist
+	if (queryError) error(500, queryError.message);
 	if (!project) error(404, 'Project not found');
 	return { project, types: TYPES[project.category] };
 }
@@ -71,7 +76,9 @@ export const actions = {
 				{ column: 'brand_logo_url', file: folder },
 				{ column: 'cover_image_url', file: folder },
 				{ column: 'hero_url', file: folder },
-				{ column: 'is_published', checkbox: true }
+				{ column: 'is_published', checkbox: true },
+				// Only in the form when the top is a video; otherwise it's off
+				{ column: 'hero_sound', checkbox: true }
 			],
 			// The hero is a video or a photo depending on the (new) file
 			(values) => ({
@@ -135,6 +142,7 @@ export const actions = {
 		const values = { size: form.get('size') === 'full' ? 'full' : 'half' };
 		if (form.has('body')) values.body = String(form.get('body')).trim();
 		else values.alt_text = text(form, 'alt_text');
+		if (form.has('video')) values.has_sound = form.has('has_sound');
 		return done(
 			await locals.supabase
 				.from('project_images')
