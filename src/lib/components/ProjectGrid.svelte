@@ -3,7 +3,9 @@
   /work/content-creation. Filters are links that set ?type=…, so a filtered
   view can be shared; "All" links back to the page without a param.
   Top: the filters on the left, the active filter's name very big on the
-  right. Below: the projects as portrait cards, two per row.
+  right. Below: the projects as portrait cards, two per row. Campaigns are
+  different: their card takes the whole row (the space of two) and its cover
+  is a video.
 -->
 
 <script>
@@ -124,7 +126,7 @@
 {#if data.projects.length}
 	<ul class="grid">
 		{#each data.projects as project, i (project.id)}
-			<li animate:flip={glide} out:fade={leave}>
+			<li class:wide={project.type === 'campaign'} animate:flip={glide} out:fade={leave}>
 				<!-- The whole card is the link; neighbours fade in one after the other -->
 				<a class="card" href={project.url} use:reveal={(i % 2) * 120}>
 					{#if project.cover?.video}
@@ -147,7 +149,7 @@
 						<img
 							src={project.cover.src}
 							srcset={project.cover.srcset}
-							sizes="(max-width: 700px) 100vw, 50vw"
+							sizes={project.type === 'campaign' ? '100vw' : '(max-width: 700px) 100vw, 50vw'}
 							alt=""
 							loading="lazy"
 							decoding="async"
@@ -302,12 +304,25 @@
 	}
 
 	/* ---- Grid: two portrait cards per row ---- */
+	/* dense: when a campaign takes a whole row, the next normal card moves up
+	   into the gap it would leave, so there are no holes */
 	.grid {
 		display: grid;
 		grid-template-columns: 1fr 1fr;
+		grid-auto-flow: row dense;
 		gap: var(--space-md);
 		padding: 0 var(--page-gutter) var(--space-2xl);
 		background-color: var(--color-bg);
+	}
+
+	/* A campaign takes the whole row: as tall as the cards next to it would
+	   be, so twice as wide (3:2) */
+	.wide {
+		grid-column: 1 / -1;
+	}
+
+	.wide .card {
+		aspect-ratio: 3 / 2;
 	}
 
 	/* Fixed 3:4 shape, so nothing jumps while the photos load */
